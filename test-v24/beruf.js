@@ -53,7 +53,7 @@ function monatslohn(daten,p) {
     const cent = Math.round(minuten*satz/60);
     const rest = grenze-cent;
     const frei = satz ? Math.max(0,Math.floor(grenze*60/satz)-minuten) : null;
-    const stufe = rest<0 ? "rot" : cent*5>=grenze*4 ? "orange" : "gruen";
+    const stufe = rest<0 ? "rot" : "gruen";
     return {minuten,cent,rest,frei,stufe,anteil:cent/grenze};
 }
 
@@ -65,8 +65,8 @@ function miniKarte(p,datum) {
     const m = monatslohn(eintraege.filter(e=>e.datum.startsWith(datum.slice(0,7))),p);
     element("miniZahlen").hidden = !Number(p.lohn);
     element("miniHinweis").textContent = !Number(p.lohn) ? "Bitte unter Optionen deinen Stundenlohn eintragen." :
-        m.rest<0 ? "Grenze überschritten" : m.rest===0 ? "Grenze erreicht" :
-        m.stufe==="orange" ? "Mindestens 80 % ausgeschöpft" : "Unter 80 % der Grenze";
+        m.rest<0 ? "Grenze überschritten" : m.rest===0 ? "Grenze erreicht" : "";
+    element("miniHinweis").hidden = !element("miniHinweis").textContent;
     box.dataset.stufe = +p.lohn ? m.stufe : "";
     element("verdient").textContent = euro(m.cent/100);
     element("grenze").textContent = euro(+p.limit);

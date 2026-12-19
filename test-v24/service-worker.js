@@ -1,4 +1,4 @@
-const CACHE_NAME = "tbtest24-v32";
+const CACHE_NAME = "tbtest24-v33";
 
 const FILES_TO_CACHE = [
     "./",
