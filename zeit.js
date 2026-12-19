@@ -35,12 +35,21 @@ function pruefeBackup(daten) {
         Object.values(profil).some(wert => typeof wert !== "string"))) {
         throw new Error("Ungültige Einstellungen.");
     }
+    if (profil && tageNamen.some((_,i) => {
+        const wert = profil["tag"+i];
+        return wert !== undefined && (!/^\d+(\.\d{1,2})?$/.test(wert) || Number(wert)>24);
+    })) throw new Error("Ungültiges Arbeitszeitmodell.");
     return daten.eintraege.map((e, index) => {
         try {
             pruefeDatum(e.datum);
             if (e.bemerkung !== undefined && typeof e.bemerkung !== "string") throw new Error();
             if (!Number.isFinite(e.ueberstunden)) throw new Error();
             if (istFrei(e)) {
+                if (e.typ === "ausgleich") {
+                    if (!(e.sollzeit > 0 && e.sollzeit <= 24) || e.ueberstunden !== -e.sollzeit ||
+                        !Number.isFinite(e.sollzeit) || e.arbeitsstunden !== 0) throw new Error();
+                    return {...abwesenheit(e.datum,e.typ), sollzeit:e.sollzeit, ueberstunden:e.ueberstunden};
+                }
                 if (e.ueberstunden !== 0 || e.arbeitsstunden !== 0) throw new Error();
                 return abwesenheit(e.datum, e.typ);
             }

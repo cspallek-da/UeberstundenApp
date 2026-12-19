@@ -35,6 +35,7 @@ class TimeBalance(unittest.TestCase):
         self.assertEqual(self.errors, [])
 
     def save(self, start="08:00", end="17:00", pause="30"):
+        self.page.click("#nav-eintrag")
         for key, value in dict(datum="2026-03-01", kommen=start, gehen=end,
                                pause=pause, sollzeit="8").items():
             self.page.fill("#" + key, value)
@@ -42,12 +43,13 @@ class TimeBalance(unittest.TestCase):
 
     def test_absence(self):
         p = self.page
-        p.locator(".tab-btn").nth(3).click()
+        p.click("#nav-einstellungen")
         p.select_option("#land", "BY")
         p.fill("#anspruch", "30")
         p.get_by_text("Einstellungen speichern", exact=True).click()
         p.reload()
-        p.get_by_text("Urlaub & Krankheit", exact=True).click()
+        p.click("#nav-eintrag")
+        p.click("#freiBox summary")
         p.fill("#von", "2025-12-31")
         p.fill("#bis", "2026-01-06")
         p.get_by_text("Abwesenheit speichern", exact=True).click()
@@ -56,7 +58,7 @@ class TimeBalance(unittest.TestCase):
         p.select_option("#freiArt", "krank")
         p.fill("#von", "2026-01-07")
         p.get_by_text("Abwesenheit speichern", exact=True).click()
-        p.get_by_text("Jahresstatistik & Resturlaub", exact=True).click()
+        p.click("#nav-stat")
         p.fill("#jahrStat", "2026")
         self.assertIn("Resturlaub 28", p.inner_text("#bilanz"))
         self.assertIn("Krankheitstage 1", p.inner_text("#bilanz"))
@@ -69,13 +71,54 @@ class TimeBalance(unittest.TestCase):
         self.assertEqual(p.evaluate("feiertage(2026, 'SN')['2026-11-18']"), "Buß- und Bettag")
         self.assertEqual(p.evaluate("feiertage(2026, 'HE')['2026-04-06']"), "Ostermontag")
 
+    def test_schedule(self):
+        p = self.page
+        p.click("#nav-einstellungen")
+        p.get_by_text("Arbeitszeitmodell", exact=True).click()
+        p.fill("#tag0", "7.5")
+        p.fill("#tag1", "4")
+        p.get_by_text("Einstellungen speichern", exact=True).click()
+        p.reload()
+        p.click("#nav-eintrag")
+        p.fill("#datum", "2026-03-02")
+        self.assertEqual(p.input_value("#sollzeit"), "7.5")
+        p.click("#freiBox summary")
+        p.select_option("#freiArt", "ausgleich")
+        p.fill("#von", "2026-03-02")
+        p.fill("#bis", "2026-03-03")
+        p.get_by_text("Abwesenheit speichern", exact=True).click()
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).length"), 2)
+        p.click("#nav-home")
+        self.assertEqual(p.inner_text("#saldo"), "-11h 30min")
+        p.click("#nav-stat")
+        p.fill("#jahrStat", "2026")
+        p.select_option("#vergleich", "2")
+        self.assertIn("Differenz -11h 30min", p.inner_text("#delta"))
+        p.evaluate("aktuellerKalenderMonat = new Date(2026, 2, 1)")
+        p.click("#nav-kalender")
+        self.assertEqual(p.locator(".ausgleich").count(), 2)
+
+    def test_mobile(self):
+        p = self.page
+        for width in [320, 390]:
+            p.set_viewport_size({"width": width, "height": 844})
+            for nav in ["home", "kalender", "eintrag", "stat", "einstellungen"]:
+                p.click("#nav-" + nav)
+                self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"), nav)
+                self.assertTrue(p.is_visible("#" + nav + "-tab"))
+
     def test_clock(self):
         p = self.page
         p.clock.set_fixed_time("2026-02-02T08:00:00")
         p.click("#stempel")
+        p.clock.set_fixed_time("2026-02-02T12:00:00")
+        p.click("#pausieren")
         p.reload()
+        p.clock.set_fixed_time("2026-02-02T12:30:00")
+        p.click("#pausieren")
         p.clock.set_fixed_time("2026-02-02T16:30:00")
         p.click("#stempel")
+        self.assertEqual(p.input_value("#pause"), "30")
         self.assertEqual(p.input_value("#kommen"), "08:00")
         self.assertEqual(p.input_value("#gehen"), "16:30")
         p.fill("#sollzeit", "8")
@@ -102,6 +145,7 @@ class TimeBalance(unittest.TestCase):
     def test_calendar(self):
         p = self.page
         self.save()
+        p.click("#nav-eintrag")
         p.fill("#nachtragMonat", "2026-03")
         p.fill("#nachtragStunden", "2")
         p.get_by_text("Nachtrag speichern", exact=True).click()
@@ -124,7 +168,8 @@ class TimeBalance(unittest.TestCase):
         self.save()
         backup = p.evaluate("erstelleBackupDaten()")
         backup["version"] = "1.7"
-        p.locator(".tab-btn").nth(2).click()
+        p.click("#nav-einstellungen")
+        p.click("#backupLink")
         for change in [{"datum": "2026-02-30"}, {"ueberstunden": 50}, {"pause": -1}, {}]:
             data = dict(backup, eintraege=[dict(backup["eintraege"][0], **change)])
             self.dialogs.clear()

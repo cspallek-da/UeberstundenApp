@@ -2,25 +2,192 @@
 <html lang="de">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>TimeBalance</title>
 
     <meta name="color-scheme" content="light dark">
 
-    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="icon" type="image/png" href="clock-192.png">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#007aff">
+    <meta name="theme-color" content="#106b56">
 
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="TimeBalance">
-    <link rel="apple-touch-icon" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="clock-180.png">
 
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <h1>TimeBalance</h1>
+    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.2</small></h1>
+    <nav class="tabs" aria-label="Hauptmenü">
+        <button id="nav-home" class="tab-btn active" onclick="wechsel('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Home</button>
+        <button id="nav-kalender" class="tab-btn" onclick="wechsel('kalender')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M8 16H10"/></svg>Kalender</button>
+        <button id="nav-eintrag" class="tab-btn" onclick="wechsel('eintrag')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V20M4 12H20"/></svg>Eintrag</button>
+        <button id="nav-stat" class="tab-btn" onclick="wechsel('stat')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12H7V20ZM11 20V4H14V20ZM18 20V8H21V20Z"/></svg>Statistik</button>
+        <button id="nav-einstellungen" class="tab-btn" onclick="wechsel('einstellungen')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7H7M11 7H21M3 17H13M17 17H21M7 5H11V9H7ZM13 15H17V19H13Z"/></svg>Optionen</button>
+    </nav>
+    <main id="home-tab" class="tab-content active">
+        <p id="heute"></p>
+        <h2 id="gruss"></h2>
+        <section class="hero">
+            <span>Überstundensaldo</span>
+            <strong id="saldo"></strong>
+            <div class="paar"><div>Heute gebucht<b id="gebucht"></b></div><div>Tagessoll<b id="ziel"></b></div></div>
+        </section>
+        <section class="paar kpis">
+            <div class="card">Resturlaub<b id="rest"></b></div>
+            <div class="card">Krankheitstage<b id="krankzahl"></b></div>
+        </section>
+        <section class="card stempelbox">
+            <span id="statusZeit">Stempeluhr</span>
+            <output id="laufzeit">00:00:00</output>
+            <small id="pausenstand"></small>
+            <div class="aktionen">
+                <button id="pausieren" hidden onclick="pauseWechsel()">Pause</button>
+                <button id="stempel" onclick="stempeln()">Einstempeln</button>
+            </div>
+            <button id="verwerfen" class="leise" hidden>Stempelzeiten verwerfen</button>
+        </section>
+        <button class="card link" onclick="wechsel('eintrag');element('freiBox').open=true;element('freiBox').scrollIntoView()">Abwesenheit eintragen <span>→</span></button>
+    </main>
+    <div id="eintrag-tab" class="tab-content">
+        <div class="card">
+            <h2>Tages-Eintrag</h2>
 
+            <label>Datum</label>
+            <input type="date" id="datum">
+
+            <label>Kommen</label>
+            <input type="time" id="kommen">
+
+            <label>Gehen</label>
+            <input type="time" id="gehen">
+
+            <label>Pause in Minuten</label>
+            <input type="number" id="pause" value="30">
+
+            <label>Sollzeit in Stunden</label>
+            <input type="number" id="sollzeit" step="0.01" value="6">
+
+            <label>Bemerkung</label>
+            <input type="text" id="bemerkung" placeholder="z.B. länger gearbeitet">
+
+            <button id="speichernButton" onclick="speichern()">Speichern</button>
+        </div>
+
+        <div class="card">
+            <details id="freiBox">
+                <summary>Urlaub, Krankheit &amp; Freizeitausgleich</summary>
+                <select id="freiArt" aria-label="Abwesenheit"><option value="urlaub">Urlaub</option><option value="krank">Krankheit</option><option value="ausgleich">Freizeitausgleich</option></select>
+                <label for="von">Von</label><input id="von" type="date">
+                <label for="bis">Bis einschließlich (optional)</label><input id="bis" type="date">
+                <label><input type="checkbox" id="werktage" checked> Nur Montag bis Freitag ohne Feiertage</label>
+                <p>Freizeitausgleich zieht das jeweilige Tagessoll ab. Urlaub und Krankheit sind saldoneutral. Bundesland in den Einstellungen wählen.</p>
+                <button onclick="freiSpeichern()">Abwesenheit speichern</button>
+                <output id="freiStatus"></output>
+            </details>
+        </div>
+        <div class="card">
+            <h2>Monats-Nachtrag</h2>
+
+            <label>Monat</label>
+            <input type="month" id="nachtragMonat">
+
+            <label>Überstunden Stunden</label>
+            <input type="number" id="nachtragStunden" placeholder="z.B. 8 oder -2">
+
+            <label>Überstunden Minuten</label>
+            <input type="number" id="nachtragMinuten" min="0" max="59" value="0">
+
+            <label>Bemerkung</label>
+            <input type="text" id="nachtragBemerkung" placeholder="z.B. Nachtrag Mai">
+
+            <button onclick="monatsNachtragSpeichern()">Nachtrag speichern</button>
+        </div>
+
+        <h2>Einträge</h2>
+        <div id="liste"></div>
+    </div>
+
+    <div id="stat-tab" class="tab-content">
+        <section class="card">
+            <h2>Jahresstatistik &amp; Resturlaub</h2>
+            <label for="jahrStat">Jahr</label><input id="jahrStat" type="number" min="1900" max="9999">
+            <p id="bilanz"></p>
+            <label for="vergleich">Monat vergleichen</label>
+            <select id="vergleich" onchange="statistik()"></select>
+            <p id="delta"></p>
+            <h3>Monatssaldo</h3><div id="diagramm"></div>
+        </section>
+        <h2>Monatsübersicht</h2>
+        <div id="monatsuebersicht"></div>
+    </div>
+    <div id="kalender-tab" class="tab-content">
+        <div class="card">
+            <div class="kalender-header">
+                <button class="nav-btn" onclick="vorherMonat()">‹</button>
+                <h2 id="kalenderTitel">Juni 2026</h2>
+                <button class="nav-btn" onclick="naechsterMonat()">›</button>
+            </div>
+
+            <div class="kalender-wochentage">
+                <div class="wochentag">Mo</div>
+                <div class="wochentag">Di</div>
+                <div class="wochentag">Mi</div>
+                <div class="wochentag">Do</div>
+                <div class="wochentag">Fr</div>
+                <div class="wochentag">Sa</div>
+                <div class="wochentag">So</div>
+            </div>
+
+            <div id="kalender" class="kalender-grid"></div>
+            <p class="legende">U Urlaub · K Krankheit · F Freizeitausgleich<br>Goldene Linie · Feiertag</p>
+        </div>
+
+        <p id="festListe"></p>
+        <div id="kalenderDetails" class="kalender-details-modal" style="display:none;">
+            <div class="kalender-details-content">
+                <h3>Details für <span id="selectedDate"></span></h3>
+                <div id="selectedDateDetails"></div>
+                <button onclick="closeDetails()">Zurück</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="einstellungen-tab" class="tab-content">
+        <button class="card link" id="backupLink" onclick="wechsel('backup')">Backup &amp; PDF <span>→</span></button>
+        <div class="card">
+            <h2>Einstellungen</h2>
+            <label for="land">Bundesland am Arbeitsort</label>
+            <select id="land"><option value="">Nur bundesweite Feiertage</option></select>
+            <small>Ohne örtliche Sonderregeln. Bereits gebuchte Tage bleiben unverändert.</small>
+            <label for="anspruch">Urlaubstage pro Jahr (für alle Jahre)</label>
+            <input id="anspruch" type="number" min="0" step="1" placeholder="Optional">
+            <details><summary>Arbeitszeitmodell</summary>
+            <p>Sollstunden pro Wochentag. Bei weiteren Schichten am selben Tag wird 0 vorgeschlagen. Vorhandene Buchungen bleiben unverändert.</p>
+            <div id="woche"></div></details>
+            <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
+            <p><b>Version:</b> <span id="appVersion">2.2</span></p>
+
+            <label>Name</label>
+            <input type="text" id="einstellungName" placeholder="Vorname Nachname">
+
+            <label>Firma</label>
+            <input type="text" id="einstellungFirma" placeholder="Firmenname">
+
+            <label>Abteilung</label>
+            <input type="text" id="einstellungAbteilung" placeholder="Abteilung">
+
+            <label>Personalnummer</label>
+            <input type="text" id="einstellungPersonalnummer" placeholder="Personalnummer optional">
+
+            <label>Vorgesetzter</label>
+            <input type="text" id="einstellungVorgesetzter" placeholder="Name des Vorgesetzten">
+
+            <button onclick="speichereEinstellungen()">Einstellungen speichern</button>
+        </div>
+        <section class="card">
     <div class="theme-switcher">
         <button type="button" class="theme-btn" data-theme-btn="light" onclick="setTheme('light')">
             ☀️ Hell
@@ -40,12 +207,12 @@
     <div id="hilfeBox" style="display:none;">
         <h2>TimeBalance – Hilfe / Anleitung</h2>
 
-        <h3>Neu in 2.1</h3>
-        <p>Die Stempeluhr misst die Anwesenheit einschließlich Pausen. Nach dem Ausstempeln die Zeiten prüfen und speichern. Die Berechnung verwendet Ortszeiten auf die Minute genau.</p>
-        <p>U steht für Urlaub, K für Krankheit. Feiertage sind gelb markiert. Wähle dein Bundesland vor der ersten Buchung. Lösche einzelne Abwesenheitstage über den Kalender. Die Jahresstatistik zählt auch geplanten Urlaub.</p>
+        <h3>Stempeluhr und Kalender</h3>
+        <p>Die Stempeluhr zeigt die Nettozeit. Ohne erfasste Pause werden null Minuten vorgeschlagen. Beim Ausstempeln werden erfasste Pausen auf ganze Minuten gerundet. Nach dem Ausstempeln die Zeiten prüfen und speichern. Die Berechnung verwendet Ortszeiten auf die Minute genau.</p>
+        <p>U steht für Urlaub, K für Krankheit und F für Freizeitausgleich. Unter „Optionen“ legst du im Arbeitszeitmodell die Sollstunden je Wochentag fest. Freizeitausgleich zieht diese Stunden für den ganzen Tag ab. Tage mit null Sollstunden werden übersprungen. Feiertage sind gelb markiert. Wähle dein Bundesland vor der ersten Buchung. Lösche einzelne Abwesenheitstage über den Kalender. Die Jahresstatistik zählt auch geplanten Urlaub.</p>
         <p>Berichte und Backups enthalten auch Krankheitstage. Prüfe vor dem Teilen, wer diese Daten sehen darf.</p>
         <h3>1. Tages-Eintrag</h3>
-        <p>Im Reiter „Einträge" erfasst du deine tägliche Arbeitszeit.</p>
+        <p>Unter „Eintrag“ erfasst du deine tägliche Arbeitszeit.</p>
         <p>Trage Datum, Kommen, Gehen, Pause und Sollzeit ein. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
         <p>Bei einem Ende nach Mitternacht bestätige den Folgetag. Die Schicht zählt zum Startdatum. Bei mehreren Schichten die tägliche Sollzeit nur einmal ansetzen oder aufteilen.</p>
         <p><b>Beispiel:</b> Kommen 08:00, Gehen 16:30, Pause 30 Minuten, Sollzeit 7,5 Stunden ergibt 0h 30min Überstunden.</p>
@@ -62,18 +229,18 @@
 
         <h3>4. Kalender</h3>
         <p>Im Reiter „Kalender" siehst du alle Einträge eines Monats als Kalenderansicht.</p>
-        <p>🟢 Grün = Plusstunden | 🔴 Rot = Minusstunden | 💛 Gelb = Monats-Nachtrag</p>
+        <p>🟢 Grün = Plusstunden | 🔴 Rot = Minusstunden | Blau = Monats-Nachtrag</p>
         <p>Wenn du auf einen Tag klickst, siehst du Details oder kannst direkt einen neuen Eintrag für diesen Tag erfassen.</p>
 
         <h3>5. Einstellungen</h3>
-        <p>Im Reiter „Einstellungen" kannst du persönliche Angaben speichern:</p>
+        <p>Unter „Optionen“ kannst du persönliche Angaben speichern:</p>
         <p>Name, Firma, Abteilung, Personalnummer und Vorgesetzter.</p>
         <p>Diese Angaben erscheinen automatisch im PDF-Bericht. Leere Felder werden im Bericht ausgelassen.</p>
         <p>Der Name und der Vorgesetzte werden zusätzlich unter den Unterschriftsfeldern im Bericht angezeigt.</p>
         <p>Die Einstellungen werden lokal im Browser gespeichert und beim Backup mit exportiert.</p>
 
         <h3>6. PDF / Bericht</h3>
-        <p>Im Reiter „Backup" kannst du einen PDF-Bericht anzeigen und anschließend über „Drucken / PDF" speichern oder ausdrucken.</p>
+        <p>Unter „Optionen“ → „Backup &amp; PDF“ kannst du einen PDF-Bericht anzeigen und anschließend über „Drucken / PDF" speichern oder ausdrucken.</p>
         <p>Du kannst auswählen zwischen:</p>
         <p>• Alle Einträge</p>
         <p>• Ganzes Jahr</p>
@@ -103,125 +270,11 @@
 
         <button onclick="hilfeAusblenden()">Schließen</button>
     </div>
-
-    <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('eintrag-tab', this)">📝 Einträge</button>
-        <button class="tab-btn" onclick="switchTab('kalender-tab', this)">📅 Kalender</button>
-        <button class="tab-btn" onclick="switchTab('backup-tab', this)">💾 Backup</button>
-        <button class="tab-btn" onclick="switchTab('einstellungen-tab', this)">⚙️ Einstellungen</button>
+        </section>
     </div>
-
-    <div id="eintrag-tab" class="tab-content active">
-        <div class="card">
-            <div class="stempelbox">
-                <strong>Stempeluhr</strong>
-                <output id="laufzeit">00:00:00</output>
-                <button id="stempel" onclick="stempeln()">Einstempeln</button>
-                <button id="verwerfen" hidden>Stempelzeiten verwerfen</button>
-                <small>Nach dem Ausstempeln Pause und Sollzeit prüfen und unten speichern.</small>
-            </div>
-            <h2>Tages-Eintrag</h2>
-
-            <label>Datum</label>
-            <input type="date" id="datum">
-
-            <label>Kommen</label>
-            <input type="time" id="kommen">
-
-            <label>Gehen</label>
-            <input type="time" id="gehen">
-
-            <label>Pause in Minuten</label>
-            <input type="number" id="pause" value="30">
-
-            <label>Sollzeit in Stunden</label>
-            <input type="number" id="sollzeit" step="0.01" value="6">
-
-            <label>Bemerkung</label>
-            <input type="text" id="bemerkung" placeholder="z.B. länger gearbeitet">
-
-            <button id="speichernButton" onclick="speichern()">Speichern</button>
-        </div>
-
-        <div class="card">
-            <details>
-                <summary>Urlaub &amp; Krankheit</summary>
-                <select id="freiArt" aria-label="Abwesenheit"><option value="urlaub">Urlaub</option><option value="krank">Krankheit</option></select>
-                <label for="von">Von</label><input id="von" type="date">
-                <label for="bis">Bis einschließlich (optional)</label><input id="bis" type="date">
-                <label><input type="checkbox" id="werktage" checked> Nur Montag bis Freitag ohne Feiertage</label>
-                <p>Die Tage ändern deinen Saldo nicht. Bundesland in den Einstellungen wählen.</p>
-                <button onclick="freiSpeichern()">Abwesenheit speichern</button>
-                <output id="freiStatus"></output>
-            </details>
-        </div>
-        <div class="card">
-            <h2>Monats-Nachtrag</h2>
-
-            <label>Monat</label>
-            <input type="month" id="nachtragMonat">
-
-            <label>Überstunden Stunden</label>
-            <input type="number" id="nachtragStunden" placeholder="z.B. 8 oder -2">
-
-            <label>Überstunden Minuten</label>
-            <input type="number" id="nachtragMinuten" min="0" max="59" value="0">
-
-            <label>Bemerkung</label>
-            <input type="text" id="nachtragBemerkung" placeholder="z.B. Nachtrag Mai">
-
-            <button onclick="monatsNachtragSpeichern()">Nachtrag speichern</button>
-        </div>
-
-        <h2>Gesamtsaldo: <span id="saldo">0h 0min</span></h2>
-
-        <details class="card">
-            <summary>Jahresstatistik &amp; Resturlaub</summary>
-            <label for="jahrStat">Jahr</label><input id="jahrStat" type="number" min="1900" max="9999">
-            <p id="bilanz"></p>
-            <h3>Monatssaldo</h3><div id="diagramm"></div>
-        </details>
-        <h2>Monatsübersicht</h2>
-        <div id="monatsuebersicht"></div>
-
-        <h2>Einträge</h2>
-        <div id="liste"></div>
-    </div>
-
-    <div id="kalender-tab" class="tab-content">
-        <div class="card">
-            <div class="kalender-header">
-                <button class="nav-btn" onclick="vorherMonat()">⬅️</button>
-                <h2 id="kalenderTitel">Juni 2026</h2>
-                <button class="nav-btn" onclick="naechsterMonat()">➡️</button>
-            </div>
-
-            <div class="kalender-wochentage">
-                <div class="wochentag">Mo</div>
-                <div class="wochentag">Di</div>
-                <div class="wochentag">Mi</div>
-                <div class="wochentag">Do</div>
-                <div class="wochentag">Fr</div>
-                <div class="wochentag">Sa</div>
-                <div class="wochentag">So</div>
-            </div>
-
-            <div id="kalender" class="kalender-grid"></div>
-        </div>
-
-        <p id="festListe"></p>
-        <div id="kalenderDetails" class="kalender-details-modal" style="display:none;">
-            <div class="kalender-details-content">
-                <h3>Details für <span id="selectedDate"></span></h3>
-                <div id="selectedDateDetails"></div>
-                <button onclick="closeDetails()">Zurück</button>
-            </div>
-        </div>
-    </div>
-
     <div id="backup-tab" class="tab-content">
         <div class="card">
-            <h2>Backup</h2>
+            <button class="leise" onclick="wechsel('einstellungen')">← Optionen</button><h2>Backup</h2>
             <details>
                 <summary>Automatische Sicherung</summary>
                 <p>Vor jeder Änderung an Einträgen oder Einstellungen wird der vorherige Stand lokal gespeichert. Die nächste Änderung ersetzt ihn. Zur Wiederherstellung herunterladen und unten importieren.</p>
@@ -259,38 +312,9 @@
         </div>
     </div>
 
-    <div id="einstellungen-tab" class="tab-content">
-        <div class="card">
-            <h2>⚙️ Einstellungen</h2>
-            <label for="land">Bundesland am Arbeitsort</label>
-            <select id="land"><option value="">Nur bundesweite Feiertage</option></select>
-            <small>Ohne örtliche Sonderregeln. Bereits gebuchte Tage bleiben unverändert.</small>
-            <label for="anspruch">Urlaubstage pro Jahr (für alle Jahre)</label>
-            <input id="anspruch" type="number" min="0" step="1" placeholder="Optional">
-            <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
-            <p><b>Version:</b> <span id="appVersion">2.1</span></p>
-
-            <label>Name</label>
-            <input type="text" id="einstellungName" placeholder="Vorname Nachname">
-
-            <label>Firma</label>
-            <input type="text" id="einstellungFirma" placeholder="Firmenname">
-
-            <label>Abteilung</label>
-            <input type="text" id="einstellungAbteilung" placeholder="Abteilung">
-
-            <label>Personalnummer</label>
-            <input type="text" id="einstellungPersonalnummer" placeholder="Personalnummer optional">
-
-            <label>Vorgesetzter</label>
-            <input type="text" id="einstellungVorgesetzter" placeholder="Name des Vorgesetzten">
-
-            <button onclick="speichereEinstellungen()">Einstellungen speichern</button>
-        </div>
-    </div>
-
     <script src="zeit.js"></script>
     <script src="feiertage.js"></script>
+    <script src="dashboard.js"></script>
     <script src="extras.js"></script>
     <script src="app.js"></script>
     <script src="pdf.js"></script>

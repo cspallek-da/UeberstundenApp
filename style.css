@@ -1,515 +1,91 @@
 :root {
-    color-scheme: light dark;
+    color-scheme:light;
+    --paper:#f2f6f5; --surface:white; --ink:#142e31; --sub:#506968;
+    --line:#dae6e2; --accent:#106b56; --tint:#d9f6e8;
 }
-
-html[data-theme="light"] {
-    color-scheme: light;
+html[data-theme=dark] {
+    color-scheme:dark;
+    --paper:#101c20; --surface:#1c2b30; --ink:#f3faf7; --sub:#b1c7c6;
+    --line:#34484d; --accent:#7ce6bd; --tint:#19453e;
 }
-
-html[data-theme="dark"] {
-    color-scheme: dark;
-}
-
-body {
-    font-family: Arial, sans-serif;
-    max-width: 700px;
-    margin: 30px auto;
-    background: #f4f4f4;
-    color: #000000;
-    padding: 20px;
-}
-
-h1,
-h2 {
-    text-align: center;
-}
-
-.card,
-.eintrag,
-#hilfeBox {
-    background: white;
-    color: #000000;
-    padding: 20px;
-    border-radius: 10px;
-    margin-bottom: 20px;
-}
-
-label {
-    display: block;
-    margin-top: 15px;
-}
-
-input,
-select,
-textarea {
-    width: 100%;
-    padding: 10px;
-    margin-top: 5px;
-    box-sizing: border-box;
-    background: #ffffff;
-    color: #000000;
-    border: 1px solid #cccccc;
-}
-
-button {
-    margin-top: 20px;
-    width: 100%;
-    padding: 12px;
-    background: #007aff;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-button:active {
-    opacity: 0.8;
-}
-
-.plus {
-    color: green;
-}
-
-.minus {
-    color: red;
-}
-
-/* Theme Buttons */
-
-.theme-switcher {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-}
-
-.theme-btn {
-    flex: 1;
-    margin-top: 0;
-    padding: 12px;
-    background: #007aff;
-    color: white;
-    border-radius: 12px;
-    font-size: 15px;
-}
-
-.theme-active {
-    border: 3px solid #ffcc00;
-}
-
-/* Hell erzwingen */
-
-html[data-theme="light"] body {
-    background: #f4f4f4;
-    color: #000000;
-}
-
-html[data-theme="light"] h1,
-html[data-theme="light"] h2,
-html[data-theme="light"] h3,
-html[data-theme="light"] label,
-html[data-theme="light"] p,
-html[data-theme="light"] span,
-html[data-theme="light"] strong {
-    color: #000000 !important;
-}
-
-html[data-theme="light"] .card,
-html[data-theme="light"] .eintrag,
-html[data-theme="light"] #hilfeBox {
-    background: #ffffff !important;
-    color: #000000 !important;
-}
-
-html[data-theme="light"] input,
-html[data-theme="light"] select,
-html[data-theme="light"] textarea {
-    background: #ffffff !important;
-    color: #000000 !important;
-    border: 1px solid #cccccc;
-}
-
-html[data-theme="light"] input::placeholder {
-    color: #999999;
-}
-
-/* Dunkel erzwingen */
-
-html[data-theme="dark"] body {
-    background: #121212;
-    color: #ffffff;
-}
-
-html[data-theme="dark"] h1,
-html[data-theme="dark"] h2,
-html[data-theme="dark"] h3,
-html[data-theme="dark"] label,
-html[data-theme="dark"] p,
-html[data-theme="dark"] span,
-html[data-theme="dark"] strong {
-    color: #ffffff !important;
-}
-
-html[data-theme="dark"] .card,
-html[data-theme="dark"] .eintrag,
-html[data-theme="dark"] #hilfeBox {
-    background: #1e1e1e !important;
-    color: #ffffff !important;
-}
-
-html[data-theme="dark"] input,
-html[data-theme="dark"] select,
-html[data-theme="dark"] textarea {
-    background: #2b2b2b !important;
-    color: #ffffff !important;
-    border: 1px solid #555555;
-}
-
-html[data-theme="dark"] input::placeholder {
-    color: #aaaaaa;
-}
-
-/* System Dark Mode */
-
-@media (prefers-color-scheme: dark) {
-    html[data-theme="system"] body {
-        background: #121212;
-        color: #ffffff;
-    }
-
-    html[data-theme="system"] h1,
-    html[data-theme="system"] h2,
-    html[data-theme="system"] h3,
-    html[data-theme="system"] label,
-    html[data-theme="system"] p,
-    html[data-theme="system"] span,
-    html[data-theme="system"] strong {
-        color: #ffffff !important;
-    }
-
-    html[data-theme="system"] .card,
-    html[data-theme="system"] .eintrag,
-    html[data-theme="system"] #hilfeBox {
-        background: #1e1e1e !important;
-        color: #ffffff !important;
-    }
-
-    html[data-theme="system"] input,
-    html[data-theme="system"] select,
-    html[data-theme="system"] textarea {
-        background: #2b2b2b !important;
-        color: #ffffff !important;
-        border: 1px solid #555555;
-    }
-
-    html[data-theme="system"] input::placeholder {
-        color: #aaaaaa;
-    }
-
-    html[data-theme="system"] .wochentag {
-        color: #aaa;
-    }
-
-    html[data-theme="system"] .tabs {
-        border-bottom-color: #555;
-    }
-
-    html[data-theme="system"] .tab-btn {
-        color: #66b3ff;
-    }
-
-    html[data-theme="system"] .tab-btn.active {
-        color: #66b3ff;
-        border-bottom-color: #66b3ff;
-    }
-
-    html[data-theme="system"] .kalender-tag {
-        background: #2b2b2b;
-        border-color: #444;
-        color: #ccc;
-    }
-
-    html[data-theme="system"] .kalender-tag.plus {
-        background: #1e5e2c;
-        border-color: #28a745;
-        color: #6ee989;
-    }
-
-    html[data-theme="system"] .kalender-tag.minus {
-        background: #5e1e1e;
-        border-color: #dc3545;
-        color: #ff6b6b;
-    }
-
-    html[data-theme="system"] .kalender-tag.neutral {
-        background: #3a3a3a;
-        border-color: #666;
-        color: #bbb;
-    }
-
-    html[data-theme="system"] .kalender-tag.nachtrag {
-        background: #4a4a1e;
-        border-color: #ffc107;
-        color: #ffd700;
+@media (prefers-color-scheme:dark) {
+    html[data-theme=system] {
+        color-scheme:dark;
+        --paper:#101c20; --surface:#1c2b30; --ink:#f3faf7; --sub:#b1c7c6;
+        --line:#34484d; --accent:#7ce6bd; --tint:#19453e;
     }
 }
-
-/* TAB NAVIGATION */
-
-.tabs {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-    border-bottom: 2px solid #ddd;
-    overflow-x: auto;
-}
-
-.tab-btn {
-    flex: 1;
-    margin: 0;
-    margin-bottom: -2px;
-    padding: 12px;
-    background: transparent;
-    color: #007aff;
-    border: none;
-    border-bottom: 3px solid transparent;
-    border-radius: 0;
-    font-size: 14px;
-    font-weight: bold;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.tab-btn:hover {
-    background: rgba(0, 122, 255, 0.1);
-}
-
-.tab-btn.active {
-    color: #007aff;
-    border-bottom-color: #007aff;
-}
-
-html[data-theme="dark"] .tabs {
-    border-bottom-color: #555;
-}
-
-html[data-theme="dark"] .tab-btn {
-    color: #66b3ff;
-}
-
-html[data-theme="dark"] .tab-btn.active {
-    color: #66b3ff;
-    border-bottom-color: #66b3ff;
-}
-
-/* TAB CONTENT */
-
-.tab-content {
-    display: none;
-}
-
-.tab-content.active {
-    display: block;
-}
-
-/* KALENDER STYLES */
-
-.kalender-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-}
-
-.kalender-header h2 {
-    margin: 0;
-    flex: 1;
-    text-align: center;
-}
-
-.nav-btn {
-    width: auto;
-    padding: 10px 15px;
-    margin: 0;
-    background: #007aff;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-.nav-btn:active {
-    opacity: 0.8;
-}
-
-.kalender-wochentage {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 5px;
-    margin-bottom: 10px;
-    font-weight: bold;
-    text-align: center;
-}
-
-.wochentag {
-    padding: 10px;
-    color: #666;
-    font-size: 12px;
-}
-
-html[data-theme="dark"] .wochentag {
-    color: #aaa;
-}
-
-.kalender-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 5px;
-    margin-bottom: 20px;
-}
-
-.kalender-tag {
-    aspect-ratio: 1;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    text-align: center;
-    cursor: pointer;
-    font-size: 13px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    background: #f9f9f9;
-    color: #000;
-    transition: all 0.2s ease;
-}
-
-.kalender-tag:hover {
-    transform: scale(1.05);
-    box-shadow: 0 2px 8px rgba(0, 122, 255, 0.3);
-}
-
-.kalender-tag.leer {
-    background: transparent;
-    border: none;
-    cursor: default;
-}
-
-.kalender-tag.leer:hover {
-    transform: none;
-    box-shadow: none;
-}
-
-.kalender-tag.plus {
-    background: #d4edda;
-    border-color: #28a745;
-    color: #155724;
-}
-
-.kalender-tag.minus {
-    background: #f8d7da;
-    border-color: #dc3545;
-    color: #721c24;
-}
-
-.kalender-tag.neutral {
-    background: #e2e3e5;
-    border-color: #d6d8db;
-    color: #383d41;
-}
-
-.kalender-tag.nachtrag {
-    background: #fff3cd;
-    border-color: #ffc107;
-    color: #856404;
-}
-
-html[data-theme="dark"] .kalender-tag {
-    background: #2b2b2b;
-    border-color: #444;
-    color: #ccc;
-}
-
-html[data-theme="dark"] .kalender-tag.plus {
-    background: #1e5e2c;
-    border-color: #28a745;
-    color: #6ee989;
-}
-
-html[data-theme="dark"] .kalender-tag.minus {
-    background: #5e1e1e;
-    border-color: #dc3545;
-    color: #ff6b6b;
-}
-
-html[data-theme="dark"] .kalender-tag.neutral {
-    background: #3a3a3a;
-    border-color: #666;
-    color: #bbb;
-}
-
-html[data-theme="dark"] .kalender-tag.nachtrag {
-    background: #4a4a1e;
-    border-color: #ffc107;
-    color: #ffd700;
-}
-
-.tag-nummer {
-    font-weight: bold;
-    font-size: 14px;
-}
-
-.tag-wert {
-    font-size: 11px;
-    font-weight: bold;
-    margin-top: 3px;
-}
-
-html[data-theme="light"] .tab-btn {
-    color: #007aff;
-}
-
-/* Heutigen Tag im Kalender markieren */
-
-.kalender-tag.heute {
-    border: 3px solid #ff9500 !important;
-    box-shadow: 0 0 10px rgba(255, 149, 0, 0.8);
-    transform: scale(1.03);
-}
-
-html[data-theme="dark"] .kalender-tag.heute,
-html[data-theme="system"] .kalender-tag.heute {
-    border: 3px solid #ffcc00 !important;
-    box-shadow: 0 0 12px rgba(255, 204, 0, 0.9);
-}
-.kalender-tag.ausgewaehlt {
-    border: 4px solid #00c853 !important;
-    box-shadow: 0 0 14px rgba(0, 200, 83, 0.9);
-}
-
-html[data-theme="dark"] .kalender-tag.ausgewaehlt,
-html[data-theme="system"] .kalender-tag.ausgewaehlt {
-    border: 4px solid #00e676 !important;
-    box-shadow: 0 0 16px rgba(0, 230, 118, 0.95);
-}
-
-summary { cursor: pointer; font-weight: bold; padding: 8px 0; }
-.stempelbox { text-align: center; padding-bottom: 16px; border-bottom: 1px solid #8886; }
-#laufzeit { display: block; font-size: 2rem; font-variant-numeric: tabular-nums; margin-top: 8px; }
-#verwerfen[hidden] { display: none; }
-#werktage { width: auto; vertical-align: middle; }
-#festListe, #bilanz { line-height: 1.6; }
-.kalender-tag.feiertag { box-shadow: inset 0 -4px #e79c22; }
-#diagramm > div { display: grid; grid-template-columns: 3em 1fr 6em; gap: 6px; align-items: center; padding: 5px 0; font-size: .85rem; }
-#diagramm i { position: relative; background: #8882; height: 12px; }
-#diagramm i::after { content: ""; position: absolute; left: 50%; height: 100%; border-left: 1px solid #888; }
-#diagramm b { position: absolute; height: 100%; background: #138974; }
-#diagramm span:last-child { text-align: right; }
-
-@media (max-width: 600px) {
-    .kalender-grid, .kalender-wochentage { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-    .kalender-tag { min-width: 0; padding: 3px 1px; min-height: 48px; aspect-ratio: auto; }
-    .tag-wert { font-size: 10px; white-space: normal; overflow-wrap: anywhere; }
-    input, select { font-size: 16px; }
-}
+* { box-sizing:border-box }
+html { background:var(--paper); scroll-padding:16px 0 115px }
+body { margin:auto; max-width:660px; padding:calc(16px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); color:var(--ink); font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; overflow-wrap:anywhere }
+h1,h2,h3,p { margin:0 0 14px }
+h1 { display:flex; align-items:center; gap:9px; font-size:19px; letter-spacing:-.6px; margin-bottom:22px }
+h1 small { margin-left:auto; padding:4px 11px; border-radius:20px; background:var(--tint); color:var(--accent); font-size:13px }
+h2 { font-size:21px; letter-spacing:-.6px }
+h3 { font-size:17px }
+small,#heute,.legende,label { font-size:14px; color:var(--sub) }
+#heute { margin:0; font-weight:500 }
+#gruss { font-size:28px; letter-spacing:-1px }
+.card,.eintrag,.hero { background:var(--surface); padding:19px; border-radius:21px; margin:0 0 14px; box-shadow:0 3px 14px #18352e08; border:1px solid var(--line) }
+.hero { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(115deg,#103a3e,#0c6557); color:#dcfff1; padding:21px; border:none }
+.hero::before { content:""; position:absolute; width:275px; height:275px; top:-104px; right:-116px; border-radius:50%; background:repeating-radial-gradient(circle,#91edc342 0 1px,transparent 2px 13px); z-index:-1 }
+.hero span { font-size:15px; font-weight:500 }
+#saldo { display:block; font-size:clamp(30px,9vw,44px); font-weight:650; letter-spacing:-1.6px; color:white; margin:2px 0 14px }
+.paar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; font-size:14px }
+.hero .paar { border-top:1px solid #ffffff3b; padding-top:12px }
+.paar b { display:block; font-size:19px; font-variant-numeric:tabular-nums }
+.kpis .card { padding:14px 16px; color:var(--sub) }
+.kpis b { font-size:26px; color:var(--ink) }
+.kpis b::after { content:" Tage"; font-size:13px; font-weight:500; color:var(--sub) }
+.stempelbox { text-align:center }
+#statusZeit { color:var(--sub); font-weight:600 }
+#laufzeit { display:block; font-size:40px; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-1px }
+.aktionen,.theme-switcher { display:flex; gap:8px }
+button,input,select { width:100%; min-width:0; min-height:46px; border-radius:13px; font:inherit; padding:10px 12px }
+button { margin-top:12px; background:#126c56; color:white; font-weight:600; border:0; cursor:pointer }
+button:active { opacity:.76 }
+#stempel { min-height:54px; font-size:18px }
+#pausieren,.leise,.theme-btn,.nav-btn { background:var(--paper); color:var(--accent) }
+#verwerfen { font-size:14px; min-height:36px }
+.theme-active { outline:2px solid var(--accent) }
+.link { display:flex; justify-content:space-between; color:var(--ink) }
+.link span { color:var(--accent) }
+input,select { background:var(--paper); color:var(--ink); border:1px solid var(--line); margin:5px 0 10px }
+input[type=checkbox] { width:20px; min-height:20px; vertical-align:middle; accent-color:var(--accent) }
+label { display:block; margin-top:6px; font-weight:500 }
+summary { font-weight:650; padding:5px 0; cursor:pointer }
+details[open] summary { margin-bottom:12px }
+#woche { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+#hilfeBox,#freiStatus { display:block; margin-top:15px }
+.tab-content:not(.active),[hidden] { display:none!important }
+.tabs { display:flex; position:fixed; bottom:0; left:50%; transform:translateX(-50%); background:var(--surface); width:min(100%,660px); z-index:5; border-top:1px solid var(--line); padding:8px 3px calc(8px + env(safe-area-inset-bottom)); box-shadow:0 -4px 23px #132f3108 }
+.tab-btn { margin:0; padding:2px; background:none; color:var(--sub); font-size:12px; font-weight:500 }
+.tab-btn svg { display:block; margin:0 auto 4px; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+.tab-btn.active { color:var(--accent); font-weight:700; background:var(--tint) }
+#nav-eintrag svg { background:#126c56; color:white; border-radius:50%; padding:6px; width:38px; height:38px; margin-top:-14px }
+.kalender-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px }
+.kalender-header h2 { margin:0; font-size:18px }
+.nav-btn { width:42px; margin:0; padding:0; font-size:24px }
+#kalender-tab .card { padding:12px }
+.kalender-wochentage,.kalender-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; font-size:13px }
+.wochentag { color:var(--sub); padding:6px 0 }
+.kalender-tag { min-height:56px; padding:5px 1px; border-radius:10px; background:var(--paper); cursor:pointer }
+.tag-nummer,.tag-wert { display:block; font-weight:600 }
+.tag-wert { font-size:11px; margin-top:3px }
+.kalender-tag.plus,.kalender-tag.urlaub { background:#cbf6e3; color:#104c39 }
+.kalender-tag.minus,.kalender-tag.krank { background:#ffe0dc; color:#862741 }
+.kalender-tag.ausgleich,.kalender-tag.nachtrag { background:#dfe7ff; color:#243c83 }
+.kalender-tag.feiertag { box-shadow:inset 0 -4px #e6a32e }
+.kalender-tag.heute,.kalender-tag.ausgewaehlt { outline:2px solid var(--accent) }
+.kalender-tag.leer { background:transparent; cursor:auto }
+.legende { margin:15px 0 0 }
+.kalender-details-modal { position:fixed; inset:0; background:#001b2466; z-index:8; overflow:auto; padding:7vh 14px }
+.kalender-details-content { background:var(--surface); padding:20px; border-radius:18px; max-width:550px; margin:auto }
+.eintrag .minus { color:#ce5260 }
+.eintrag .plus,a { color:var(--accent) }
+#delta { background:var(--tint); padding:12px; border-radius:14px }
+#diagramm > div { display:grid; grid-template-columns:3em 1fr 6em; gap:6px; align-items:center; padding:6px 0; font-size:14px }
+#diagramm i { position:relative; background:#8882; height:12px; border-radius:6px; overflow:hidden }
+#diagramm i::after { content:""; position:absolute; left:50%; height:100%; border-left:1px solid #888 }
+#diagramm b { position:absolute; height:100%; background:#138974 }
+#diagramm span:last-child { text-align:right }
