@@ -58,7 +58,10 @@ function anzeigen() {
 
         const klasse = wert >= 0 ? "plus" : "minus";
 
-        if (eintrag.typ === "nachtrag") {
+        if (istFrei(eintrag)) {
+            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}</strong>
+                <button onclick="loeschen(${index})">Löschen</button>`;
+        } else if (eintrag.typ === "nachtrag") {
             div.innerHTML = `
                 <strong>${formatMonatDeutsch(eintrag.datum.substring(0, 7))} - Monats-Nachtrag</strong><br>
                 <span class="${klasse}">${formatZeit(wert)}</span><br>
@@ -101,6 +104,7 @@ function anzeigen() {
     });
 
     saldoAnzeige.textContent = formatZeit(saldo);
+    statistik();
 }
 
 function gefiltertePdfEintraege() {
@@ -142,12 +146,14 @@ function gefiltertePdfEintraege() {
 
 function zeigeDetailsTag(datum, gruppe) {
     document.getElementById("selectedDate").textContent = formatDatumDeutsch(datum);
-    document.getElementById("selectedDateDetails").innerHTML = gruppe.map(detailHtml).join("") +
-        `<button onclick="zeigeQuickAddForm('${datum}')">Weitere Schicht erfassen</button>`;
+    document.getElementById("selectedDateDetails").innerHTML = gruppe.map(detailHtml).join("") + (gruppe.some(item => istFrei(item.eintrag)) ? "" :
+        `<button onclick="zeigeQuickAddForm('${datum}')">Weitere Schicht erfassen</button>`);
     document.getElementById("kalenderDetails").style.display = "block";
 }
 
 function detailHtml({ eintrag, index }) {
+    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}</p>
+        <button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
     let html = `<div style="margin: 15px 0;">`;
 
     if (eintrag.typ === "nachtrag") {

@@ -493,3 +493,23 @@ html[data-theme="system"] .kalender-tag.ausgewaehlt {
     border: 4px solid #00e676 !important;
     box-shadow: 0 0 16px rgba(0, 230, 118, 0.95);
 }
+
+summary { cursor: pointer; font-weight: bold; padding: 8px 0; }
+.stempelbox { text-align: center; padding-bottom: 16px; border-bottom: 1px solid #8886; }
+#laufzeit { display: block; font-size: 2rem; font-variant-numeric: tabular-nums; margin-top: 8px; }
+#verwerfen[hidden] { display: none; }
+#werktage { width: auto; vertical-align: middle; }
+#festListe, #bilanz { line-height: 1.6; }
+.kalender-tag.feiertag { box-shadow: inset 0 -4px #e79c22; }
+#diagramm > div { display: grid; grid-template-columns: 3em 1fr 6em; gap: 6px; align-items: center; padding: 5px 0; font-size: .85rem; }
+#diagramm i { position: relative; background: #8882; height: 12px; }
+#diagramm i::after { content: ""; position: absolute; left: 50%; height: 100%; border-left: 1px solid #888; }
+#diagramm b { position: absolute; height: 100%; background: #138974; }
+#diagramm span:last-child { text-align: right; }
+
+@media (max-width: 600px) {
+    .kalender-grid, .kalender-wochentage { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+    .kalender-tag { min-width: 0; padding: 3px 1px; min-height: 48px; aspect-ratio: auto; }
+    .tag-wert { font-size: 10px; white-space: normal; overflow-wrap: anywhere; }
+    input, select { font-size: 16px; }
+}

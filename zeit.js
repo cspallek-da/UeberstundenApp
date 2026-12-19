@@ -40,6 +40,10 @@ function pruefeBackup(daten) {
             pruefeDatum(e.datum);
             if (e.bemerkung !== undefined && typeof e.bemerkung !== "string") throw new Error();
             if (!Number.isFinite(e.ueberstunden)) throw new Error();
+            if (istFrei(e)) {
+                if (e.ueberstunden !== 0 || e.arbeitsstunden !== 0) throw new Error();
+                return abwesenheit(e.datum, e.typ);
+            }
             if (e.typ === "nachtrag" && e.datum.endsWith("-01")) {
                 return { typ: e.typ, datum: e.datum, bemerkung: e.bemerkung || "",
                     kommen: "-", gehen: "-", pause: 0, sollzeit: 0, arbeitsstunden: 0,

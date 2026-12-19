@@ -40,6 +40,10 @@
     <div id="hilfeBox" style="display:none;">
         <h2>TimeBalance – Hilfe / Anleitung</h2>
 
+        <h3>Neu in 2.1</h3>
+        <p>Die Stempeluhr misst die Anwesenheit einschließlich Pausen. Nach dem Ausstempeln die Zeiten prüfen und speichern. Die Berechnung verwendet Ortszeiten auf die Minute genau.</p>
+        <p>U steht für Urlaub, K für Krankheit. Feiertage sind gelb markiert. Wähle dein Bundesland vor der ersten Buchung. Lösche einzelne Abwesenheitstage über den Kalender. Die Jahresstatistik zählt auch geplanten Urlaub.</p>
+        <p>Berichte und Backups enthalten auch Krankheitstage. Prüfe vor dem Teilen, wer diese Daten sehen darf.</p>
         <h3>1. Tages-Eintrag</h3>
         <p>Im Reiter „Einträge" erfasst du deine tägliche Arbeitszeit.</p>
         <p>Trage Datum, Kommen, Gehen, Pause und Sollzeit ein. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
@@ -95,7 +99,7 @@
         <p>TimeBalance kann als PWA auf dem iPhone genutzt werden.</p>
         <p>Nach Updates kann es nötig sein, die App einmal komplett zu schließen und neu zu öffnen, damit der neue Cache geladen wird.</p>
 
-        <p><b>Version:</b> 2.0</p>
+        <p><b>Version:</b> 2.1</p>
 
         <button onclick="hilfeAusblenden()">Schließen</button>
     </div>
@@ -109,6 +113,13 @@
 
     <div id="eintrag-tab" class="tab-content active">
         <div class="card">
+            <div class="stempelbox">
+                <strong>Stempeluhr</strong>
+                <output id="laufzeit">00:00:00</output>
+                <button id="stempel" onclick="stempeln()">Einstempeln</button>
+                <button id="verwerfen" hidden>Stempelzeiten verwerfen</button>
+                <small>Nach dem Ausstempeln Pause und Sollzeit prüfen und unten speichern.</small>
+            </div>
             <h2>Tages-Eintrag</h2>
 
             <label>Datum</label>
@@ -133,6 +144,18 @@
         </div>
 
         <div class="card">
+            <details>
+                <summary>Urlaub &amp; Krankheit</summary>
+                <select id="freiArt" aria-label="Abwesenheit"><option value="urlaub">Urlaub</option><option value="krank">Krankheit</option></select>
+                <label for="von">Von</label><input id="von" type="date">
+                <label for="bis">Bis einschließlich (optional)</label><input id="bis" type="date">
+                <label><input type="checkbox" id="werktage" checked> Nur Montag bis Freitag ohne Feiertage</label>
+                <p>Die Tage ändern deinen Saldo nicht. Bundesland in den Einstellungen wählen.</p>
+                <button onclick="freiSpeichern()">Abwesenheit speichern</button>
+                <output id="freiStatus"></output>
+            </details>
+        </div>
+        <div class="card">
             <h2>Monats-Nachtrag</h2>
 
             <label>Monat</label>
@@ -152,6 +175,12 @@
 
         <h2>Gesamtsaldo: <span id="saldo">0h 0min</span></h2>
 
+        <details class="card">
+            <summary>Jahresstatistik &amp; Resturlaub</summary>
+            <label for="jahrStat">Jahr</label><input id="jahrStat" type="number" min="1900" max="9999">
+            <p id="bilanz"></p>
+            <h3>Monatssaldo</h3><div id="diagramm"></div>
+        </details>
         <h2>Monatsübersicht</h2>
         <div id="monatsuebersicht"></div>
 
@@ -180,6 +209,7 @@
             <div id="kalender" class="kalender-grid"></div>
         </div>
 
+        <p id="festListe"></p>
         <div id="kalenderDetails" class="kalender-details-modal" style="display:none;">
             <div class="kalender-details-content">
                 <h3>Details für <span id="selectedDate"></span></h3>
@@ -192,10 +222,18 @@
     <div id="backup-tab" class="tab-content">
         <div class="card">
             <h2>Backup</h2>
+            <details>
+                <summary>Automatische Sicherung</summary>
+                <p>Vor jeder Änderung an Einträgen oder Einstellungen wird der vorherige Stand lokal gespeichert. Die nächste Änderung ersetzt ihn. Zur Wiederherstellung herunterladen und unten importieren.</p>
+                <p id="autoStand"></p>
+                <button id="autoDownload">Vorherigen Stand herunterladen</button>
+                <p>Bei Geräteverlust oder gelöschten Browserdaten hilft nur eine externe Kopie. Regelmäßig exportieren.</p>
+            </details>
 
             <button onclick="exportieren()">Daten exportieren</button>
 
             <h2>PDF / Bericht</h2>
+            <p>Berichte und Backups enthalten auch erfasste Krankheitstage.</p>
 
             <label>Zeitraum auswählen</label>
             <select id="pdfZeitraum" onchange="pdfAuswahlAktualisieren()">
@@ -224,8 +262,13 @@
     <div id="einstellungen-tab" class="tab-content">
         <div class="card">
             <h2>⚙️ Einstellungen</h2>
+            <label for="land">Bundesland am Arbeitsort</label>
+            <select id="land"><option value="">Nur bundesweite Feiertage</option></select>
+            <small>Ohne örtliche Sonderregeln. Bereits gebuchte Tage bleiben unverändert.</small>
+            <label for="anspruch">Urlaubstage pro Jahr (für alle Jahre)</label>
+            <input id="anspruch" type="number" min="0" step="1" placeholder="Optional">
             <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
-            <p><b>Version:</b> <span id="appVersion">2.0</span></p>
+            <p><b>Version:</b> <span id="appVersion">2.1</span></p>
 
             <label>Name</label>
             <input type="text" id="einstellungName" placeholder="Vorname Nachname">
@@ -247,6 +290,8 @@
     </div>
 
     <script src="zeit.js"></script>
+    <script src="feiertage.js"></script>
+    <script src="extras.js"></script>
     <script src="app.js"></script>
     <script src="pdf.js"></script>
     <script src="date-format.js"></script>

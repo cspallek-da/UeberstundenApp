@@ -82,6 +82,8 @@ function speichern(kalender = false) {
     } catch (fehler) {
         return alert(fehler.message);
     }
+    if (eintraege.some(e => e.datum === tag.datum && istFrei(e)))
+        return alert("An diesem Tag ist bereits eine Abwesenheit erfasst.");
     const index = kalender ? null : bearbeitungsIndex;
     if (eintraege.some((e, i) => i !== index && e.datum === tag.datum &&
         e.kommen === tag.kommen && e.gehen === tag.gehen)) {
@@ -92,6 +94,12 @@ function speichern(kalender = false) {
     const neu = [...eintraege];
     neu[index ?? neu.length] = tag;
     if (!speichernInBrowser(neu)) return;
+    const timer = JSON.parse(localStorage.getItem(timerKey));
+    if (!kalender && timer?.ende && tag.datum === datumLokal(new Date(timer.start)) &&
+        tag.kommen === uhrzeit(new Date(timer.start)) && tag.gehen === uhrzeit(new Date(timer.ende))) {
+        localStorage.removeItem(timerKey);
+        tick();
+    }
     if (kalender) renderKalender();
     else formularLeeren();
     anzeigen();
@@ -142,8 +150,9 @@ function monatsNachtragSpeichern() {
     anzeigen();
 }
 
-function speichernInBrowser(neu) {
+function speichernInBrowser(neu, sichern = true) {
     try {
+        if (sichern) sicherungErstellen();
         localStorage.setItem("timebalance_eintraege", JSON.stringify(neu));
         eintraege = neu;
         return true;
@@ -208,6 +217,10 @@ function renderKalender() {
     document.getElementById("kalenderTitel").textContent =
         `${monate[monat]} ${jahr}`;
 
+    const feste = feiertage(jahr, ladeEinstellungen().land);
+    const prefix = jahr + "-" + zweistellig(monat+1);
+    element("festListe").textContent = Object.keys(feste).filter(d => d.startsWith(prefix)).sort()
+        .map(d => d.slice(-2) + ". " + feste[d]).join(" · ");
     const eintraegeProTag = {};
 
     eintraege.forEach((eintrag, index) => {
@@ -272,7 +285,7 @@ function renderKalender() {
                 if (ueberstunden > 0) {
                     className += " plus";
                     wertKlasse = "plus";
-                } else if (ueberstunden < 0 || Object.is(stunden, -0)) {
+                } else if (ueberstunden < 0) {
                     className += " minus";
                     wertKlasse = "minus";
                 } else {
@@ -285,6 +298,12 @@ function renderKalender() {
             className += " neutral";
         }
 
+        const frei = eintraegeProTag[datum]?.find(item => istFrei(item.eintrag));
+        if (frei && eintraegeProTag[datum].length === 1) wert = abwesenheiten[frei.eintrag.typ].slice(0,1);
+        if (feste[datum]) {
+            className += " feiertag";
+            div.title = feste[datum];
+        }
         div.className = className;
 
         div.innerHTML = `
