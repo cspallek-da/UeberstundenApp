@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta name="robots" content="noindex">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TimeBalance Test</title>
+
+    <meta name="color-scheme" content="light dark">
+
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#007aff">
+
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="TimeBalance Test">
+    <link rel="apple-touch-icon" href="icon-192.png">
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h1>TimeBalance 2.0 · Test</h1>
+
+    <div class="theme-switcher">
+        <button type="button" class="theme-btn" data-theme-btn="light" onclick="setTheme('light')">
+            ☀️ Hell
+        </button>
+
+        <button type="button" class="theme-btn" data-theme-btn="dark" onclick="setTheme('dark')">
+            🌙 Dunkel
+        </button>
+
+        <button type="button" class="theme-btn" data-theme-btn="system" onclick="setTheme('system')">
+            ⚙️ System
+        </button>
+    </div>
+
+    <button onclick="hilfeAnzeigen()">❓ Hilfe / Anleitung</button>
+
+    <div id="hilfeBox" style="display:none;">
+        <h2>TimeBalance – Hilfe / Anleitung</h2>
+
+        <h3>1. Tages-Eintrag</h3>
+        <p>Im Reiter „Einträge" erfasst du deine tägliche Arbeitszeit.</p>
+        <p>Trage Datum, Kommen, Gehen, Pause und Sollzeit ein. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
+        <p>Bei einem Ende nach Mitternacht bestätige den Folgetag. Die Schicht zählt zum Startdatum. Bei mehreren Schichten die tägliche Sollzeit nur einmal ansetzen oder aufteilen.</p>
+        <p><b>Beispiel:</b> Kommen 08:00, Gehen 16:30, Pause 30 Minuten, Sollzeit 7,5 Stunden ergibt 0h 30min Überstunden.</p>
+
+        <h3>2. Monats-Nachtrag</h3>
+        <p>Der Monats-Nachtrag ist für Fälle gedacht, in denen du nur eine Gesamtsumme für einen Monat kennst.</p>
+        <p><b>Plus-Beispiel:</b> Stunden 8 und Minuten 15 ergibt 8h 15min.</p>
+        <p><b>Minus-Beispiel:</b> Stunden -2 und Minuten 30 ergibt -2h 30min.</p>
+        <p>Monats-Nachträge werden immer auf den ersten Tag des Monats gespeichert.</p>
+
+        <h3>3. Bearbeiten / Löschen</h3>
+        <p>Tages-Einträge kannst du über „Bearbeiten" ändern.</p>
+        <p>Monats-Nachträge bitte löschen und neu anlegen, damit die Monatswerte eindeutig bleiben.</p>
+
+        <h3>4. Kalender</h3>
+        <p>Im Reiter „Kalender" siehst du alle Einträge eines Monats als Kalenderansicht.</p>
+        <p>🟢 Grün = Plusstunden | 🔴 Rot = Minusstunden | 💛 Gelb = Monats-Nachtrag</p>
+        <p>Wenn du auf einen Tag klickst, siehst du Details oder kannst direkt einen neuen Eintrag für diesen Tag erfassen.</p>
+
+        <h3>5. Einstellungen</h3>
+        <p>Im Reiter „Einstellungen" kannst du persönliche Angaben speichern:</p>
+        <p>Name, Firma, Abteilung, Personalnummer und Vorgesetzter.</p>
+        <p>Diese Angaben erscheinen automatisch im PDF-Bericht. Leere Felder werden im Bericht ausgelassen.</p>
+        <p>Der Name und der Vorgesetzte werden zusätzlich unter den Unterschriftsfeldern im Bericht angezeigt.</p>
+        <p>Die Einstellungen werden lokal im Browser gespeichert und beim Backup mit exportiert.</p>
+
+        <h3>6. PDF / Bericht</h3>
+        <p>Im Reiter „Backup" kannst du einen PDF-Bericht anzeigen und anschließend über „Drucken / PDF" speichern oder ausdrucken.</p>
+        <p>Du kannst auswählen zwischen:</p>
+        <p>• Alle Einträge</p>
+        <p>• Ganzes Jahr</p>
+        <p>• Bestimmter Monat</p>
+        <p>Der Bericht enthält Mitarbeiterdaten, Zeitraum, Saldo, Monatsübersicht, Einträge und Unterschriftsfelder mit Namen.</p>
+        <p>Der vorgeschlagene PDF-Dateiname richtet sich nach der Auswahl, zum Beispiel TimeBalance-2026 oder TimeBalance-2026-06.</p>
+
+        <h3>7. Backup exportieren</h3>
+        <p>Mit „Daten exportieren" sicherst du deine Einträge und Einstellungen als JSON-Datei.</p>
+        <p>Auf dem iPhone öffnet sich das Teilen-Menü. Wähle zum Beispiel „In Dateien sichern", iCloud oder OneDrive.</p>
+        <p>Regelmäßige Backups sind wichtig, weil die App die Daten lokal im Browser bzw. in der PWA speichert.</p>
+
+        <h3>8. Backup importieren</h3>
+        <p>Beim Import zeigt TimeBalance vorher an, wie viele Einträge enthalten sind und ob Einstellungen im Backup vorhanden sind.</p>
+        <p>Vor dem Import wird automatisch ein Sicherheitsbackup der aktuellen Daten erstellt.</p>
+        <p>Wenn das Backup Einstellungen enthält, werden Name, Firma, Abteilung, Personalnummer und Vorgesetzter übernommen. Wenn keine Einstellungen enthalten sind, bleiben die aktuellen Einstellungen erhalten.</p>
+
+        <h3>9. Datum und Anzeige</h3>
+        <p>Intern speichert TimeBalance Datumswerte technisch im Format JJJJ-MM-TT, damit Filter und Backups stabil bleiben.</p>
+        <p>In der Anzeige und im PDF-Bericht wird das Datum deutsch dargestellt, zum Beispiel 12.06.2026.</p>
+
+        <h3>10. Offline / PWA</h3>
+        <p>TimeBalance kann als PWA auf dem iPhone genutzt werden.</p>
+        <p>Nach Updates kann es nötig sein, die App einmal komplett zu schließen und neu zu öffnen, damit der neue Cache geladen wird.</p>
+
+        <p><b>Version:</b> 2.0</p>
+
+        <button onclick="hilfeAusblenden()">Schließen</button>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('eintrag-tab', this)">📝 Einträge</button>
+        <button class="tab-btn" onclick="switchTab('kalender-tab', this)">📅 Kalender</button>
+        <button class="tab-btn" onclick="switchTab('backup-tab', this)">💾 Backup</button>
+        <button class="tab-btn" onclick="switchTab('einstellungen-tab', this)">⚙️ Einstellungen</button>
+    </div>
+
+    <div id="eintrag-tab" class="tab-content active">
+        <div class="card">
+            <h2>Tages-Eintrag</h2>
+
+            <label>Datum</label>
+            <input type="date" id="datum">
+
+            <label>Kommen</label>
+            <input type="time" id="kommen">
+
+            <label>Gehen</label>
+            <input type="time" id="gehen">
+
+            <label>Pause in Minuten</label>
+            <input type="number" id="pause" value="30">
+
+            <label>Sollzeit in Stunden</label>
+            <input type="number" id="sollzeit" step="0.01" value="6">
+
+            <label>Bemerkung</label>
+            <input type="text" id="bemerkung" placeholder="z.B. länger gearbeitet">
+
+            <button id="speichernButton" onclick="speichern()">Speichern</button>
+        </div>
+
+        <div class="card">
+            <h2>Monats-Nachtrag</h2>
+
+            <label>Monat</label>
+            <input type="month" id="nachtragMonat">
+
+            <label>Überstunden Stunden</label>
+            <input type="number" id="nachtragStunden" placeholder="z.B. 8 oder -2">
+
+            <label>Überstunden Minuten</label>
+            <input type="number" id="nachtragMinuten" min="0" max="59" value="0">
+
+            <label>Bemerkung</label>
+            <input type="text" id="nachtragBemerkung" placeholder="z.B. Nachtrag Mai">
+
+            <button onclick="monatsNachtragSpeichern()">Nachtrag speichern</button>
+        </div>
+
+        <h2>Gesamtsaldo: <span id="saldo">0h 0min</span></h2>
+
+        <h2>Monatsübersicht</h2>
+        <div id="monatsuebersicht"></div>
+
+        <h2>Einträge</h2>
+        <div id="liste"></div>
+    </div>
+
+    <div id="kalender-tab" class="tab-content">
+        <div class="card">
+            <div class="kalender-header">
+                <button class="nav-btn" onclick="vorherMonat()">⬅️</button>
+                <h2 id="kalenderTitel">Juni 2026</h2>
+                <button class="nav-btn" onclick="naechsterMonat()">➡️</button>
+            </div>
+
+            <div class="kalender-wochentage">
+                <div class="wochentag">Mo</div>
+                <div class="wochentag">Di</div>
+                <div class="wochentag">Mi</div>
+                <div class="wochentag">Do</div>
+                <div class="wochentag">Fr</div>
+                <div class="wochentag">Sa</div>
+                <div class="wochentag">So</div>
+            </div>
+
+            <div id="kalender" class="kalender-grid"></div>
+        </div>
+
+        <div id="kalenderDetails" class="kalender-details-modal" style="display:none;">
+            <div class="kalender-details-content">
+                <h3>Details für <span id="selectedDate"></span></h3>
+                <div id="selectedDateDetails"></div>
+                <button onclick="closeDetails()">Zurück</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="backup-tab" class="tab-content">
+        <div class="card">
+            <h2>Backup</h2>
+
+            <button onclick="exportieren()">Daten exportieren</button>
+
+            <h2>PDF / Bericht</h2>
+
+            <label>Zeitraum auswählen</label>
+            <select id="pdfZeitraum" onchange="pdfAuswahlAktualisieren()">
+                <option value="alle">Alle Einträge</option>
+                <option value="jahr">Ganzes Jahr</option>
+                <option value="monat">Bestimmter Monat</option>
+            </select>
+
+            <div id="pdfJahrBox" style="display:none;">
+                <label>Jahr</label>
+                <input type="number" id="pdfJahr" min="2000" max="2100" step="1">
+            </div>
+
+            <div id="pdfMonatBox" style="display:none;">
+                <label>Monat</label>
+                <input type="month" id="pdfMonat">
+            </div>
+
+            <button onclick="pdfAnsichtMitAuswahl()">📄 PDF / Bericht anzeigen</button>
+
+            <label>Backup importieren</label>
+            <input type="file" id="importDatei" accept=".json,application/json" onchange="importieren(event)">
+        </div>
+    </div>
+
+    <div id="einstellungen-tab" class="tab-content">
+        <div class="card">
+            <h2>⚙️ Einstellungen</h2>
+            <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
+            <p><b>Version:</b> <span id="appVersion">2.0</span></p>
+
+            <label>Name</label>
+            <input type="text" id="einstellungName" placeholder="Vorname Nachname">
+
+            <label>Firma</label>
+            <input type="text" id="einstellungFirma" placeholder="Firmenname">
+
+            <label>Abteilung</label>
+            <input type="text" id="einstellungAbteilung" placeholder="Abteilung">
+
+            <label>Personalnummer</label>
+            <input type="text" id="einstellungPersonalnummer" placeholder="Personalnummer optional">
+
+            <label>Vorgesetzter</label>
+            <input type="text" id="einstellungVorgesetzter" placeholder="Name des Vorgesetzten">
+
+            <button onclick="speichereEinstellungen()">Einstellungen speichern</button>
+        </div>
+    </div>
+
+    <script src="zeit.js"></script>
+    <script src="app.js"></script>
+    <script src="pdf.js"></script>
+    <script src="date-format.js"></script>
+    <script src="settings.js"></script>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./service-worker.js');
+        }
+    </script>
+</body>
+</html>
