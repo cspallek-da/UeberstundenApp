@@ -1,4 +1,4 @@
-const CACHE_NAME = "timebalance-v28";
+const CACHE_NAME = "timebalance-v29";
 
 const FILES_TO_CACHE = [
     "./",
@@ -15,8 +15,9 @@ const FILES_TO_CACHE = [
     "./manifest.json",
     "./impressum.html",
     "./datenschutz.html",
-    "./icon-192.png",
-    "./icon-512.png"
+    "./clock-180.png",
+    "./clock-192.png",
+    "./clock-512.png"
 ];
 
 self.addEventListener("install", event => {
