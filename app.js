@@ -77,7 +77,8 @@ function speichern(kalender = false) {
         tag = berechneTag({
             datum: feld("datum").value, kommen: feld("kommen").value,
             gehen: feld("gehen").value, pause: feld("pause").valueAsNumber,
-            sollzeit: feld("sollzeit").valueAsNumber, bemerkung: feld("bemerkung").value
+            sollzeit: ladeEinstellungen().modell==="tag" ? feld("sollzeit").valueAsNumber :
+                (!kalender && bearbeitungsIndex!==null ? eintraege[bearbeitungsIndex].sollzeit : tagesSoll(feld("datum").value)), bemerkung: feld("bemerkung").value
         });
     } catch (fehler) {
         return alert(fehler.message);
@@ -168,6 +169,7 @@ function speichernInBrowser(neu, sichern = true) {
 }
 
 function formularLeeren() {
+    delete element("pause").dataset.manuell;
     bearbeitungsIndex = null;
     document.getElementById("speichernButton").textContent = "Speichern";
     document.getElementById("kommen").value = "";
@@ -190,6 +192,7 @@ function bearbeiten(index) {
     document.getElementById("sollzeit").value = eintrag.sollzeit;
     document.getElementById("bemerkung").value = eintrag.bemerkung || "";
 
+    element("pause").dataset.manuell = "1";
     bearbeitungsIndex = index;
     document.getElementById("speichernButton").textContent = "Änderung speichern";
 
@@ -226,6 +229,7 @@ function renderKalender() {
     const prefix = jahr + "-" + zweistellig(monat+1);
     element("festListe").textContent = Object.keys(feste).filter(d => d.startsWith(prefix)).sort()
         .map(d => d.slice(-2) + ". " + feste[d]).join(" · ");
+    urlaubsplan(jahr,monat);
     const eintraegeProTag = {};
 
     eintraege.forEach((eintrag, index) => {
@@ -283,7 +287,10 @@ function renderKalender() {
             const gruppe = eintraegeProTag[datum];
             const ueberstunden = gruppe.reduce((summe, item) => summe + item.eintrag.ueberstunden, 0);
 
-            if (gruppe.every(item => item.eintrag.typ === "nachtrag")) {
+            if (ladeEinstellungen().modell!=="tag") {
+                className += " neutral";
+                wert = formatZeit(gruppe.reduce((s,{eintrag:e})=>s+(e.typ==="nachtrag"?e.ueberstunden:e.arbeitsstunden),0));
+            } else if (gruppe.every(item => item.eintrag.typ === "nachtrag")) {
                 className += " nachtrag";
                 wert = formatZeit(ueberstunden);
             } else {

@@ -13,6 +13,7 @@ function tagesSoll(datum) {
 }
 
 function vorschlag(datum) {
+    if (ladeEinstellungen().modell!=="tag") return 0;
     return eintraege.some(e => e.datum === datum && (!e.typ || e.typ === "tag")) ? 0 : tagesSoll(datum);
 }
 
@@ -27,7 +28,7 @@ function dashboard() {
     const gruss = jetzt.getHours()<11 ? "Guten Morgen" : jetzt.getHours()<18 ? "Guten Tag" : "Guten Abend";
     element("gruss").textContent = gruss + (profil.name ? ", " + profil.name.split(" ")[0] : "") + "!";
     element("gebucht").textContent = formatZeit(heute.reduce((s,e)=>s+(e.arbeitsstunden||0),0));
-    element("ziel").textContent = formatZeit(tagesSoll(datum));
+    berufDashboard(profil,datum);
     element("rest").textContent = profil.anspruch === "" ? "–" : Number(profil.anspruch)-anzahl("urlaub");
     element("krankzahl").textContent = anzahl("krank");
 }
@@ -38,7 +39,7 @@ function monatsvergleich(jahr) {
     const davor = new Date(Number(jahr),monat-1,1);
     function saldo(d) {
         const prefix = datumLokal(d).slice(0,7);
-        return eintraege.filter(e=>e.datum.startsWith(prefix)).reduce((s,e)=>s+e.ueberstunden,0);
+        return zeitkonto().filter(e=>e.datum.startsWith(prefix)).reduce((s,e)=>s+e.ueberstunden,0);
     }
     const a = saldo(aktuell), b = saldo(davor);
     element("delta").textContent = formatZeit(a) + " gegenüber " + formatZeit(b) + " im " +

@@ -41,25 +41,22 @@ function anzeigen() {
     let saldo = 0;
     let monate = {};
 
+    const flexibel = ladeEinstellungen().modell!=="tag";
+    const konto = zeitkonto();
+    for (const e of konto) {
+        const monat = e.datum.slice(0,7);
+        saldo += e.ueberstunden;
+        monate[monat] = (monate[monat] || 0) + e.ueberstunden;
+    }
     eintraege.forEach((eintrag, index) => {
-        const wert = eintrag.ueberstunden || 0;
-        saldo += wert;
-
-        const monat = eintrag.datum.substring(0, 7);
-
-        if (!monate[monat]) {
-            monate[monat] = 0;
-        }
-
-        monate[monat] += wert;
-
+        const wert = konto[index].ueberstunden;
         const div = document.createElement("div");
         div.className = "eintrag";
 
         const klasse = wert >= 0 ? "plus" : "minus";
 
         if (istFrei(eintrag)) {
-            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</strong>
+            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</strong>
                 <button onclick="loeschen(${index})">Löschen</button>`;
         } else if (eintrag.typ === "nachtrag") {
             div.innerHTML = `
@@ -75,8 +72,8 @@ function anzeigen() {
                 Kommen: ${htmlEscapen(String(eintrag.kommen))} | Gehen: ${htmlEscapen(eintrag.gehen)}${eintrag.gehen < eintrag.kommen ? " (+1 Tag)" : ""}<br>
                 Pause: ${htmlEscapen(String(eintrag.pause))} Minuten<br>
                 Arbeitszeit: ${formatZeit(eintrag.arbeitsstunden)}<br>
-                Sollzeit: ${formatZeit(eintrag.sollzeit)}<br>
-                <span class="${klasse}">Überstunden: ${formatZeit(wert)}</span><br>
+                ${flexibel ? "" : `Sollzeit: ${formatZeit(eintrag.sollzeit)}<br>
+                <span class="${klasse}">Überstunden: ${formatZeit(wert)}</span><br>`}
                 ${htmlEscapen(String(eintrag.bemerkung || ""))}
                 <br><br>
                 <button onclick="bearbeiten(${index})">Bearbeiten</button>
@@ -103,6 +100,7 @@ function anzeigen() {
         monatsuebersicht.appendChild(div);
     });
 
+    filtern();
     saldoAnzeige.textContent = formatZeit(saldo);
     statistik();
 }
@@ -120,7 +118,7 @@ function gefiltertePdfEintraege() {
 
         return {
             titel: `Jahr ${jahr}`,
-            eintraege: eintraege.filter(e => e.datum.startsWith(`${jahr}-`))
+            eintraege: zeitkonto().filter(e => e.datum.startsWith(`${jahr}-`))
         };
     }
 
@@ -134,13 +132,13 @@ function gefiltertePdfEintraege() {
 
         return {
             titel: `Monat ${formatMonatDeutsch(monat)}`,
-            eintraege: eintraege.filter(e => e.datum.startsWith(monat))
+            eintraege: zeitkonto().filter(e => e.datum.startsWith(monat))
         };
     }
 
     return {
         titel: "Alle Einträge",
-        eintraege: [...eintraege]
+        eintraege: [...zeitkonto()]
     };
 }
 
@@ -152,7 +150,7 @@ function zeigeDetailsTag(datum, gruppe) {
 }
 
 function detailHtml({ eintrag, index }) {
-    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</p>
+    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</p>
         <button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
     let html = `<div style="margin: 15px 0;">`;
 
@@ -169,8 +167,8 @@ function detailHtml({ eintrag, index }) {
             <p><strong>Gehen:</strong> ${htmlEscapen(eintrag.gehen)}${eintrag.gehen < eintrag.kommen ? " (+1 Tag)" : ""}</p>
             <p><strong>Pause:</strong> ${htmlEscapen(String(eintrag.pause))} Minuten</p>
             <p><strong>Arbeitszeit:</strong> ${formatZeit(eintrag.arbeitsstunden)}</p>
-            <p><strong>Sollzeit:</strong> ${formatZeit(eintrag.sollzeit)}</p>
-            <p><strong>Überstunden:</strong> <span class="${eintrag.ueberstunden >= 0 ? 'plus' : 'minus'}">${formatZeit(eintrag.ueberstunden)}</span></p>
+            ${ladeEinstellungen().modell==="tag" ? `<p><strong>Sollzeit:</strong> ${formatZeit(eintrag.sollzeit)}</p>
+            <p><strong>Überstunden:</strong> <span class="${eintrag.ueberstunden >= 0 ? 'plus' : 'minus'}">${formatZeit(eintrag.ueberstunden)}</span></p>` : ""}
             <p><strong>Bemerkung:</strong> ${htmlEscapen(String(eintrag.bemerkung || "-"))}</p>
             <button style="width: 100%; margin-top: 10px;" onclick="bearbeiten(${index}); closeDetails();">Bearbeiten</button>
             <button style="width: 100%; margin-top: 10px; background: #dc3545;" onclick="loeschen(${index}); renderKalender();">Löschen</button>
@@ -216,7 +214,14 @@ function zeigeQuickAddForm(datum) {
     `;
 
     detailsContent.innerHTML = html;
+    if (ladeEinstellungen().modell!=="tag") {
+        element("quickSollzeit").hidden = true;
+        element("quickSollzeit").previousElementSibling.hidden = true;
+    }
     element("quickSollzeit").value = vorschlag(datum);
+    element("quickPause").oninput = ()=>element("quickPause").dataset.manuell="1";
+    for (const id of ["quickKommen","quickGehen"]) element(id).onchange = ()=>pausenVorschlag(true);
+    detailsContent.insertAdjacentHTML("beforeend",`<button class="leise" onclick="urlaubPlanen('${datum}')">Urlaub ab diesem Tag planen</button>`);
     detailsDiv.style.display = "block";
 }
 

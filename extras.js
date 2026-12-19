@@ -20,12 +20,12 @@ function freiSpeichern() {
     for (let d = new Date(von); d <= new Date(bis); d.setUTCDate(d.getUTCDate()+1)) {
         const datum = d.toISOString().slice(0,10);
         const jahr = d.getUTCFullYear();
-        tage[jahr] ??= feiertage(jahr, element("land").value);
-        if (element("werktage").checked && ([0,6].includes(d.getUTCDay()) || tage[jahr][datum])) continue;
+        tage[jahr] ??= feiertage(jahr, ladeEinstellungen().land);
+        if (element("werktage").checked && (!tagesSoll(datum) || tage[jahr][datum])) continue;
         if (eintraege.some(e => e.datum === datum && e.typ !== "nachtrag"))
             return alert(formatDatumDeutsch(datum) + " ist bereits belegt. Keine Tage gespeichert.");
         const frei = abwesenheit(datum, element("freiArt").value);
-        if (frei.typ === "ausgleich") {
+        if (frei.typ === "ausgleich" && ladeEinstellungen().modell==="tag") {
             frei.sollzeit = tagesSoll(datum);
             if (!frei.sollzeit) continue;
             frei.ueberstunden = -frei.sollzeit;
@@ -33,7 +33,7 @@ function freiSpeichern() {
         neu.push(frei);
     }
     if (!neu.length) return alert("Keine passenden Tage im Zeitraum.");
-    if (!confirm(neu.length + " Tage als " + abwesenheiten[neu[0].typ] + " speichern? Saldoänderung " + formatZeit(neu.reduce((s,e)=>s+e.ueberstunden,0)))) return;
+    if (!confirm(neu.length + " Tage als " + abwesenheiten[neu[0].typ] + " speichern?" + (ladeEinstellungen().modell==="tag" ? " Saldoänderung "+formatZeit(neu.reduce((s,e)=>s+e.ueberstunden,0)) : ""))) return;
     if (speichernInBrowser([...eintraege, ...neu])) {
         anzeigen();
         element("bis").value = "";
@@ -45,7 +45,10 @@ function statistik() {
     const jahr = element("jahrStat").value;
     dashboard();
     monatsvergleich(jahr);
-    const daten = eintraege.filter(e => e.datum.startsWith(jahr + "-"));
+    miniJahr(jahr,ladeEinstellungen());
+    const daten = zeitkonto().filter(e => e.datum.startsWith(jahr + "-"));
+    wochenbericht();
+    geld(daten);
     const summe = feld => formatZeit(daten.reduce((s,e) => s + (e[feld] || 0), 0));
     const anzahl = typ => daten.filter(e => e.typ === typ).length;
     const urlaub = anzahl("urlaub");
@@ -66,6 +69,8 @@ const timerKey = "timebalance_timer";
 function tick() {
     const timer = JSON.parse(localStorage.getItem(timerKey));
     const sek = timer ? Math.max(0,Math.floor(((timer.ende || Date.now())-timer.start-pausenzeit(timer))/1000)) : 0;
+    schichtHinweis(timer,sek);
+    prognose(timer,sek);
     element("laufzeit").textContent = [Math.floor(sek/3600), Math.floor(sek/60)%60, sek%60].map(zweistellig).join(":");
     element("stempel").textContent = !timer ? "Einstempeln" : timer.ende ? "Zeiten ins Formular übernehmen" : "Ausstempeln";
     element("pausieren").hidden = !timer || !!timer.ende;
@@ -91,7 +96,9 @@ function stempeln() {
         element("datum").value = datumLokal(new Date(timer.start));
         element("kommen").value = uhrzeit(new Date(timer.start));
         element("gehen").value = uhrzeit(new Date(timer.ende));
-        element("pause").value = Math.round(pausenzeit(timer)/60000);
+        const dauer = (minuten(element("gehen").value)-minuten(element("kommen").value)+1440)%1440;
+        element("pause").value = Math.max(Math.round(pausenzeit(timer)/60000),mindestpause(dauer,ladeEinstellungen()));
+        element("pause").dataset.manuell="1";
         element("datum").onchange();
         wechsel("eintrag");
     }

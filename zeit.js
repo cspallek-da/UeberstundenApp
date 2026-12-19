@@ -35,6 +35,7 @@ function pruefeBackup(daten) {
         Object.values(profil).some(wert => typeof wert !== "string"))) {
         throw new Error("Ungültige Einstellungen.");
     }
+    if (profil && !planGueltig(planWerte(profil))) throw new Error("Ungültige Regeln.");
     if (profil && tageNamen.some((_,i) => {
         const wert = profil["tag"+i];
         return wert !== undefined && (!/^\d+(\.\d{1,2})?$/.test(wert) || Number(wert)>24);
@@ -46,7 +47,7 @@ function pruefeBackup(daten) {
             if (!Number.isFinite(e.ueberstunden)) throw new Error();
             if (istFrei(e)) {
                 if (e.typ === "ausgleich") {
-                    if (!(e.sollzeit > 0 && e.sollzeit <= 24) || e.ueberstunden !== -e.sollzeit ||
+                    if (!(e.sollzeit >= 0 && e.sollzeit <= 24) || e.ueberstunden !== -e.sollzeit ||
                         !Number.isFinite(e.sollzeit) || e.arbeitsstunden !== 0) throw new Error();
                     return {...abwesenheit(e.datum,e.typ), sollzeit:e.sollzeit, ueberstunden:e.ueberstunden};
                 }
