@@ -1,4 +1,4 @@
-const TIMEBALANCE_VERSION = "2.4";
+const TIMEBALANCE_VERSION = "2.5";
 
 function ladeEinstellungen() {
     const einstellungen = JSON.parse(localStorage.getItem("timebalance_einstellungen")) || {};
@@ -6,6 +6,7 @@ function ladeEinstellungen() {
     return {
         ...Object.fromEntries(standardWoche.map((wert,i) => ["tag"+i, einstellungen["tag"+i] ?? wert])),
         ...planWerte(einstellungen),
+        ...lohnDaten(einstellungen),
         land: einstellungen.land || "",
         anspruch: einstellungen.anspruch || "",
         name: einstellungen.name || "",
@@ -29,6 +30,11 @@ function speichereEinstellungen() {
         vorgesetzter: document.getElementById("einstellungVorgesetzter").value.trim()
     };
 
+    try {
+        Object.assign(einstellungen,leseLohnFelder());
+    } catch (fehler) {
+        return alert(fehler.message);
+    }
     if (!vertragGueltig(einstellungen)) return alert("Bitte positive Stunden und eine gültige Monatsgrenze eingeben.");
     if (einstellungen.beruf==="mini" && !(+einstellungen.lohn>0)) return alert("Bitte den Stundenlohn für den Minijob eingeben.");
     if (!planGueltig(einstellungen)) return alert("Bitte Pausenschwellen, Stundenlohn und Uhrzeiten prüfen.");
@@ -50,9 +56,10 @@ function speichereEinstellungen() {
 function fuelleEinstellungenFormular() {
     const einstellungen = ladeEinstellungen();
 
-    vertragsfelder();
+    lohnFelder(einstellungen);
     tageNamen.forEach((_,i)=>element("tag"+i).value = einstellungen["tag"+i]);
     for (const k of Object.keys(planStandard)) element(k).value = einstellungen[k];
+    vertragsfelder();
     element("land").value = einstellungen.land;
     element("anspruch").value = einstellungen.anspruch;
     const name = document.getElementById("einstellungName");

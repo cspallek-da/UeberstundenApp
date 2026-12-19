@@ -1,5 +1,5 @@
 const planStandard = {
-    beruf:"voll", modell:"tag", wochenziel:"40", monatsziel:"173", limit:"603", hinweis:"0",
+    beruf:"voll", modell:"tag", wochenziel:"40", monatsziel:"173",  hinweis:"0",
     automatik:"0", grenze1:"6", minimum1:"30", grenze2:"9", minimum2:"45",
     lohn:"",
     erinnerungVon:"08:00", erinnerungBis:"16:30"
@@ -146,21 +146,6 @@ function filtern() {
 }
 
 const euro = wert => wert.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
-
-function geld(daten) {
-    const p = ladeEinstellungen();
-    const ausgabe = element("geld");
-    if (!Number(p.lohn)) {
-        ausgabe.textContent = "Lege unter Optionen deinen Stundenlohn fest.";
-        return;
-    }
-    const monate = Array.from({length:12}, (_,i) =>
-        monatslohn(daten.filter(e => Number(e.datum.slice(5,7))===i+1),p));
-    const monat = monate[Number(element("vergleich").value)];
-    const jahrCent = monate.reduce((summe,m)=>summe+m.cent,0);
-    ausgabe.textContent = formatZeit(monat.minuten/60)+" × "+euro(+p.lohn)+"/h"+
-        "\nGrundlohn im Monat: "+euro(monat.cent/100)+"\nGrundlohn im Jahr: "+euro(jahrCent/100);
-}
 
 // Lokale Uhrzeiten ohne Zeitzonenbindung für die Kalender-App.
 function kalenderDatei(p,ab) {
