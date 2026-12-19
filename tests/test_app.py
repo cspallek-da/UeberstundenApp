@@ -171,20 +171,25 @@ class TimeBalance(unittest.TestCase):
         p.fill("#wochenDatum", "2026-04-03")
         self.assertIn("Soll 24h 0min", p.inner_text("#wochenSumme"))
 
-    def test_rates(self):
+    def test_basic_wages(self):
         p = self.page
         p.click("#nav-einstellungen")
-        p.click("#saetze summary")
-        p.fill("#lohn", "20")
+        self.assertEqual(p.locator("#saetze").count(), 0)
+        p.fill("#lohn", "16.30")
         p.get_by_text("Einstellungen speichern", exact=True).click()
-        self.save()
+        p.evaluate("""eintraege = [1,2,3,4,5].map(i=>berechneTag({datum:'2026-03-0'+i,
+            kommen:'16:00',gehen:i===5?'01:45':'01:00',pause:30,sollzeit:8}));
+            anzeigen()""")
         p.click("#nav-stat")
         p.fill("#jahrStat", "2026")
-        self.assertIn("10,00", p.text_content("#geld"))
-        self.assertIn("85,00", p.text_content("#geld"))
-        values = p.evaluate("""zuschlaege([berechneTag({datum:"2026-04-05",kommen:"22:00",
-            gehen:"06:00",pause:60,sollzeit:8})],ladeEinstellungen())""")
-        self.assertEqual(values, dict(nacht=7, sonntag=1.75, feiertag=5.25))
+        p.select_option("#vergleich", "2")
+        self.assertIn("43h 15min", p.inner_text("#geld"))
+        self.assertIn("704,98", p.inner_text("#geld"))
+        p.select_option("#vergleich", "11")
+        self.assertIn("Monat: 0,00", p.inner_text("#geld"))
+        self.assertIn("Jahr: 704,98", p.inner_text("#geld"))
+        self.assertEqual(p.evaluate("""pruefeBackup({...erstelleBackupDaten(),
+            einstellungen:{lohn:'16.30',nacht:'25',sonntag:'50',feiertag:'100'}}).length"""),5)
 
     def test_holiday_and_reminders(self):
         p = self.page
