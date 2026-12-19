@@ -226,7 +226,11 @@ class TimeBalance(unittest.TestCase):
         self.assertEqual(p.get_attribute("#miniBox","data-stufe"), "gruen")
         self.assertEqual(p.evaluate("""[79,80,100,101].map(h=>monatslohn(
             [{arbeitsstunden:h}], {lohn:'10',limit:'1000'}).stufe)"""),
-            ["gruen","orange","orange","rot"])
+            ["gruen","gruen","gruen","rot"])
+        for limit, status in [("500", ""), ("417", "Grenze erreicht"), ("400", "Grenze überschritten"), ("603", "")]:
+            p.evaluate("limit=>miniKarte({...ladeEinstellungen(),limit},'2026-03-10')", limit)
+            self.assertEqual(p.is_visible("#miniHinweis"), bool(status))
+            self.assertEqual(p.text_content("#miniHinweis"), status)
         p.click("#nav-stat")
         p.fill("#jahrStat","2026")
         p.click("#miniJahr summary")
