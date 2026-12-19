@@ -45,10 +45,10 @@ function statistik() {
     const jahr = element("jahrStat").value;
     dashboard();
     monatsvergleich(jahr);
-    miniJahr(jahr,ladeEinstellungen());
+    lohnStatistik(jahr,ladeEinstellungen());
     const daten = zeitkonto().filter(e => e.datum.startsWith(jahr + "-"));
     wochenbericht();
-    geld(daten);
+
     const summe = feld => formatZeit(daten.reduce((s,e) => s + (e[feld] || 0), 0));
     const anzahl = typ => daten.filter(e => e.typ === typ).length;
     const urlaub = anzahl("urlaub");
@@ -66,7 +66,13 @@ function statistik() {
 }
 
 const timerKey = "timebalance_timer";
+let letzterTag = datumLokal(new Date());
 function tick() {
+    const heute = datumLokal(new Date());
+    if (heute !== letzterTag) {
+        letzterTag = heute;
+        dashboard();
+    }
     const timer = JSON.parse(localStorage.getItem(timerKey));
     const sek = timer ? Math.max(0,Math.floor(((timer.ende || Date.now())-timer.start-pausenzeit(timer))/1000)) : 0;
     schichtHinweis(timer,sek);

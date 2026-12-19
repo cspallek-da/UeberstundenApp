@@ -35,6 +35,7 @@ function pruefeBackup(daten) {
         Object.values(profil).some(wert => typeof wert !== "string"))) {
         throw new Error("Ungültige Einstellungen.");
     }
+    if (profil) pruefeLohnDaten(profil);
     if (profil && !planGueltig(planWerte(profil))) throw new Error("Ungültige Regeln.");
     if (profil && tageNamen.some((_,i) => {
         const wert = profil["tag"+i];

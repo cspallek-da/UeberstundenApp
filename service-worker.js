@@ -1,4 +1,4 @@
-const CACHE_NAME = "timebalance-v33";
+const CACHE_NAME = "timebalance-v34";
 
 const FILES_TO_CACHE = [
     "./",
@@ -10,6 +10,7 @@ const FILES_TO_CACHE = [
     "./dashboard.js",
     "./plan.js",
     "./beruf.js",
+    "./lohn.js",
     "./pdf.js",
     "./date-format.js",
     "./settings.js",

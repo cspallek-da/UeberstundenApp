@@ -222,21 +222,78 @@ class TimeBalance(unittest.TestCase):
             kommen:'08:00',gehen:'18:30',pause:30,sollzeit:8})); anzeigen()""")
         self.assertIn("417,00", p.inner_text("#verdient"))
         self.assertIn("186,00", p.inner_text("#spielraum"))
-        self.assertEqual(p.inner_text("#miniFrei"), "13h 22min")
+        self.assertEqual(p.locator("#miniFrei").count(), 0)
         self.assertEqual(p.get_attribute("#miniBox","data-stufe"), "gruen")
         self.assertEqual(p.evaluate("""[79,80,100,101].map(h=>monatslohn(
-            [{arbeitsstunden:h}], {lohn:'10',limit:'1000'}).stufe)"""),
+            [{arbeitsstunden:h}], {lohn:'10',grenze_2026:'1000'},'2026-03').stufe)"""),
             ["gruen","gruen","gruen","rot"])
         for limit, status in [("500", ""), ("417", "Grenze erreicht"), ("400", "Grenze überschritten"), ("603", "")]:
-            p.evaluate("limit=>miniKarte({...ladeEinstellungen(),limit},'2026-03-10')", limit)
+            p.evaluate("limit=>miniKarte({...ladeEinstellungen(),grenze_2026:limit},'2026-03-10')", limit)
             self.assertEqual(p.is_visible("#miniHinweis"), bool(status))
             self.assertEqual(p.text_content("#miniHinweis"), status)
         p.click("#nav-stat")
         p.fill("#jahrStat","2026")
-        p.click("#miniJahr summary")
         self.assertIn("417,00",p.inner_text("#miniSumme"))
         self.assertEqual(p.locator("#miniMonate tr").count(),12)
         self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+
+    def test_year_change(self):
+        p = self.page
+        p.clock.set_fixed_time("2026-12-31T12:00:00")
+        p.click("#nav-einstellungen")
+        p.select_option("#beruf", "mini")
+        p.fill("#lohn", "13.90")
+        p.click("#neuerSatz")
+        p.fill("#lohnListe input[type=date]", "2027-01-01")
+        p.fill("#lohnListe input[type=number]", "14.60")
+        p.get_by_text("Modell speichern", exact=True).click()
+        p.reload()
+        p.evaluate("""speichernInBrowser(['2026-12-31','2027-01-02','2027-02-02'].map(datum=>
+            berechneTag({datum,kommen:'20:00',gehen:'01:00',pause:0,sollzeit:0})));
+            anzeigen()""")
+        self.assertIn("603,00", p.inner_text("#grenze"))
+        self.assertIn("69,50", p.inner_text("#verdient"))
+        p.clock.set_fixed_time("2027-01-01T10:00:00")
+        p.evaluate("tick()")
+        self.assertIn("633,00", p.inner_text("#grenze"))
+        self.assertIn("73,00", p.inner_text("#verdient"))
+        p.click("#nav-stat")
+        p.fill("#jahrStat", "2027")
+        self.assertIn("73,00", p.inner_text("#miniSumme"))
+        self.assertIn("2 von 12", p.inner_text("#miniSumme"))
+        self.assertIn("146,00", p.inner_text("#miniSumme"))
+        p.fill("#jahrStat", "2026")
+        self.assertIn("69,50",p.inner_text("#miniSumme"))
+        p.click("#nav-einstellungen")
+        p.click("#neueGrenze")
+        p.locator("#grenzeListe input").nth(1).fill("650")
+        p.get_by_text("Modell speichern", exact=True).click()
+        p.reload()
+        self.assertIn("650,00", p.inner_text("#grenze"))
+        self.assertEqual(p.evaluate("grenzeCent(2026,ladeEinstellungen())"),60300)
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).length"),3)
+        p.click("#nav-einstellungen")
+        p.click("#grenzeListe button")
+        p.get_by_text("Modell speichern", exact=True).click()
+        p.click("#nav-home")
+        self.assertIn("633,00", p.inner_text("#grenze"))
+
+    def test_rate_history(self):
+        p = self.page
+        self.assertEqual(p.evaluate("[2025,2026,2027,2028].map(y=>grenzeCent(y,{}))"),
+                         [55600,60300,63300,None])
+        self.assertEqual(p.evaluate("lohnDaten({limit:'603.00'})"),{})
+        self.assertEqual(p.evaluate("lohnDaten({limit:'590'})"),{"grenze_2026":"590"})
+        self.assertEqual(p.evaluate("""monatslohn(['2026-01-02','2026-01-15','2026-01-31']
+            .map(datum=>({datum,arbeitsstunden:1})),{lohn:'14','lohn_2026-01-30':'16',
+            'lohn_2026-01-15':'15'},'2026-01').cent"""),4500)
+        p.click("#nav-einstellungen")
+        p.click("#neuerSatz")
+        p.click("#neuerSatz")
+        for field in p.locator("#lohnListe input[type=number]").all():
+            field.fill("15")
+        p.get_by_text("Modell speichern",exact=True).click()
+        self.assertIn("doppelt", self.dialogs[-1])
 
     def test_flexible(self):
         p = self.page
