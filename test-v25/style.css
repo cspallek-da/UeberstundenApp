@@ -119,3 +119,27 @@ th:first-child { text-align:left }
 .satz { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) 40px; align-items:end; gap:6px; margin-top:10px }
 .satz input { padding:8px 4px }
 .satz button { margin:0 0 10px; padding:0; font-size:22px }
+
+body.berichtOffen > :not(#bericht) { display:none!important }
+.berichtAktionen { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.berichtAktionen button,.berichtAktionen a { margin:0; font-size:15px; padding:10px 6px }
+.berichtAktionen a { display:grid; place-items:center; text-decoration:none; background:var(--tint); color:var(--accent); border-radius:13px; font-weight:600 }
+#druckInfo { grid-column:1/-1; color:var(--sub); font-size:14px }
+#bericht h3 { margin-top:18px }
+#bericht th,#bericht td { text-align:left; padding:6px; font-size:13px }
+#bericht tr,.signatur { break-inside:avoid }
+.signatur { padding-top:32px }
+.signatur span { margin-top:40px; border-top:1px solid }
+@media screen and (max-width:640px) {
+    #bericht thead { display:none }
+    #bericht table,#bericht tbody,#bericht tr { display:block }
+    #bericht tr { background:var(--surface); margin-bottom:12px; padding:10px; border-radius:14px }
+    #bericht td { display:grid; grid-template-columns:42% 1fr; gap:8px; font-size:15px }
+    #bericht td::before { content:attr(data-label); color:var(--sub) }
+    #bericht td:empty { display:none }
+}
+@media print {
+    body.berichtOffen,html:has(.berichtOffen) { color-scheme:light; background:white; color:black; padding:0; max-width:none }
+    #bericht .berichtAktionen { display:none }
+    #bericht small { color:black }
+}

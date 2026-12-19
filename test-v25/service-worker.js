@@ -1,4 +1,4 @@
-const CACHE_NAME = "tbtest25-v34";
+const CACHE_NAME = "tbtest25-v35";
 
 const FILES_TO_CACHE = [
     "./",
@@ -12,6 +12,8 @@ const FILES_TO_CACHE = [
     "./beruf.js",
     "./lohn.js",
     "./pdf.js",
+    "./vendor/pdfmake.min.js",
+    "./vendor/vfs_fonts.js",
     "./date-format.js",
     "./settings.js",
     "./style.css",
