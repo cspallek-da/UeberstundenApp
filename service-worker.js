@@ -1,9 +1,10 @@
-const CACHE_NAME = "timebalance-v25";
+const CACHE_NAME = "timebalance-v26";
 
 const FILES_TO_CACHE = [
     "./",
     "./index.html",
     "./app.js",
+    "./zeit.js",
     "./pdf.js",
     "./date-format.js",
     "./settings.js",
@@ -26,7 +27,7 @@ self.addEventListener("activate", event => {
     event.waitUntil(
         caches.keys().then(cacheNames => Promise.all(
             cacheNames.map(cacheName => {
-                if (cacheName !== CACHE_NAME) {
+                if (cacheName.startsWith("timebalance-v") && cacheName !== CACHE_NAME) {
                     return caches.delete(cacheName);
                 }
             })

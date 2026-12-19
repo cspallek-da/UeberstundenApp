@@ -62,19 +62,19 @@ function anzeigen() {
             div.innerHTML = `
                 <strong>${formatMonatDeutsch(eintrag.datum.substring(0, 7))} - Monats-Nachtrag</strong><br>
                 <span class="${klasse}">${formatZeit(wert)}</span><br>
-                ${eintrag.bemerkung || ""}
+                ${htmlEscapen(String(eintrag.bemerkung || ""))}
                 <br><br>
                 <button onclick="loeschen(${index})">Löschen</button>
             `;
         } else {
             div.innerHTML = `
                 <strong>${formatDatumDeutsch(eintrag.datum)}</strong><br>
-                Kommen: ${eintrag.kommen} | Gehen: ${eintrag.gehen}<br>
-                Pause: ${eintrag.pause} Minuten<br>
+                Kommen: ${htmlEscapen(String(eintrag.kommen))} | Gehen: ${htmlEscapen(eintrag.gehen)}${eintrag.gehen < eintrag.kommen ? " (+1 Tag)" : ""}<br>
+                Pause: ${htmlEscapen(String(eintrag.pause))} Minuten<br>
                 Arbeitszeit: ${formatZeit(eintrag.arbeitsstunden)}<br>
                 Sollzeit: ${formatZeit(eintrag.sollzeit)}<br>
                 <span class="${klasse}">Überstunden: ${formatZeit(wert)}</span><br>
-                ${eintrag.bemerkung || ""}
+                ${htmlEscapen(String(eintrag.bemerkung || ""))}
                 <br><br>
                 <button onclick="bearbeiten(${index})">Bearbeiten</button>
                 <button onclick="loeschen(${index})">Löschen</button>
@@ -140,206 +140,32 @@ function gefiltertePdfEintraege() {
     };
 }
 
-function pdfAnsichtMitAuswahl() {
-    const auswahl = gefiltertePdfEintraege();
-
-    if (!auswahl) {
-        return;
-    }
-
-    const gefiltert = auswahl.eintraege.sort((a, b) => a.datum.localeCompare(b.datum));
-
-    if (gefiltert.length === 0) {
-        alert("Für diesen Zeitraum gibt es keine Einträge.");
-        return;
-    }
-
-    let saldo = 0;
-    let monate = {};
-
-    gefiltert.forEach(e => {
-        const wert = e.ueberstunden || 0;
-        const monat = e.datum.substring(0, 7);
-
-        saldo += wert;
-
-        if (!monate[monat]) {
-            monate[monat] = 0;
-        }
-
-        monate[monat] += wert;
-    });
-
-    let bericht = `
-    <html>
-    <head>
-        <title>TimeBalance Bericht</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-        <style>
-            body {
-                font-family: Arial, sans-serif;
-                padding: 20px;
-                color: #000;
-                background: #fff;
-            }
-
-            h1, h2 {
-                text-align: center;
-            }
-
-            .actions {
-                display: flex;
-                gap: 10px;
-                margin-bottom: 20px;
-            }
-
-            button {
-                flex: 1;
-                padding: 12px;
-                font-size: 16px;
-                border: none;
-                border-radius: 8px;
-                background: #007aff;
-                color: white;
-            }
-
-            table {
-                width: 100%;
-                border-collapse: collapse;
-                margin-top: 10px;
-            }
-
-            th, td {
-                border: 1px solid #ccc;
-                padding: 8px;
-                text-align: left;
-            }
-
-            th {
-                background: #f0f0f0;
-            }
-
-            .plus {
-                color: green;
-                font-weight: bold;
-            }
-
-            .minus {
-                color: red;
-                font-weight: bold;
-            }
-
-            @media print {
-                .actions {
-                    display: none;
-                }
-            }
-        </style>
-    </head>
-
-    <body>
-
-        <div class="actions">
-            <button onclick="location.href='index.html'">⬅️ Zurück zur App</button>
-            <button onclick="window.print()">🖨️ Drucken / PDF</button>
-        </div>
-
-        <h1>TimeBalance Bericht</h1>
-        <h2>${htmlEscapen(auswahl.titel)}</h2>
-        <h2>Saldo im Zeitraum: ${formatZeit(saldo)}</h2>
-
-        <h2>Monatsübersicht</h2>
-    `;
-
-    Object.keys(monate).sort().forEach(monat => {
-        const wert = monate[monat];
-        const klasse = wert >= 0 ? "plus" : "minus";
-
-        bericht += `
-            <p><b>${formatMonatDeutsch(monat)}</b>: <span class="${klasse}">${formatZeit(wert)}</span></p>
-        `;
-    });
-
-    bericht += `
-        <h2>Einträge</h2>
-
-        <table>
-            <tr>
-                <th>Datum</th>
-                <th>Typ</th>
-                <th>Kommen</th>
-                <th>Gehen</th>
-                <th>Überstunden</th>
-                <th>Bemerkung</th>
-            </tr>
-    `;
-
-    gefiltert.forEach(e => {
-        const wert = e.ueberstunden || 0;
-        const klasse = wert >= 0 ? "plus" : "minus";
-        const typ = e.typ === "nachtrag" ? "Nachtrag" : "Tag";
-
-        bericht += `
-            <tr>
-                <td>${htmlEscapen(formatDatumDeutsch(e.datum))}</td>
-                <td>${typ}</td>
-                <td>${htmlEscapen(e.kommen || "-")}</td>
-                <td>${htmlEscapen(e.gehen || "-")}</td>
-                <td class="${klasse}">${formatZeit(wert)}</td>
-                <td>${htmlEscapen(e.bemerkung || "")}</td>
-            </tr>
-        `;
-    });
-
-    bericht += `
-        </table>
-
-        <p>Erstellt am: ${new Date().toLocaleString("de-DE")}</p>
-
-    </body>
-    </html>
-    `;
-
-    const fenster = window.open("", "_self");
-
-    fenster.document.open();
-    fenster.document.write(bericht);
-    fenster.document.close();
+function zeigeDetailsTag(datum, gruppe) {
+    document.getElementById("selectedDate").textContent = formatDatumDeutsch(datum);
+    document.getElementById("selectedDateDetails").innerHTML = gruppe.map(detailHtml).join("") +
+        `<button onclick="zeigeQuickAddForm('${datum}')">Weitere Schicht erfassen</button>`;
+    document.getElementById("kalenderDetails").style.display = "block";
 }
 
-function zeigeDetailsTag(datum, eintragData) {
-    if (!eintragData) {
-        return;
-    }
-
-    const eintrag = eintragData.eintrag;
-    const index = eintragData.index;
-
-    const detailsDiv = document.getElementById("kalenderDetails");
-    const dateSpan = document.getElementById("selectedDate");
-    const detailsContent = document.getElementById("selectedDateDetails");
-
-    dateSpan.textContent = formatDatumDeutsch(datum);
-
+function detailHtml({ eintrag, index }) {
     let html = `<div style="margin: 15px 0;">`;
 
     if (eintrag.typ === "nachtrag") {
         html += `
             <p><strong>Typ:</strong> Monats-Nachtrag</p>
             <p><strong>Überstunden:</strong> <span class="${eintrag.ueberstunden >= 0 ? 'plus' : 'minus'}">${formatZeit(eintrag.ueberstunden)}</span></p>
-            <p><strong>Bemerkung:</strong> ${eintrag.bemerkung || "-"}</p>
+            <p><strong>Bemerkung:</strong> ${htmlEscapen(String(eintrag.bemerkung || "-"))}</p>
             <button style="width: 100%; margin-top: 10px;" onclick="loeschen(${index}); renderKalender();">Löschen</button>
         `;
     } else {
         html += `
-            <p><strong>Kommen:</strong> ${eintrag.kommen}</p>
-            <p><strong>Gehen:</strong> ${eintrag.gehen}</p>
-            <p><strong>Pause:</strong> ${eintrag.pause} Minuten</p>
+            <p><strong>Kommen:</strong> ${htmlEscapen(String(eintrag.kommen))}</p>
+            <p><strong>Gehen:</strong> ${htmlEscapen(eintrag.gehen)}${eintrag.gehen < eintrag.kommen ? " (+1 Tag)" : ""}</p>
+            <p><strong>Pause:</strong> ${htmlEscapen(String(eintrag.pause))} Minuten</p>
             <p><strong>Arbeitszeit:</strong> ${formatZeit(eintrag.arbeitsstunden)}</p>
             <p><strong>Sollzeit:</strong> ${formatZeit(eintrag.sollzeit)}</p>
             <p><strong>Überstunden:</strong> <span class="${eintrag.ueberstunden >= 0 ? 'plus' : 'minus'}">${formatZeit(eintrag.ueberstunden)}</span></p>
-            <p><strong>Bemerkung:</strong> ${eintrag.bemerkung || "-"}</p>
+            <p><strong>Bemerkung:</strong> ${htmlEscapen(String(eintrag.bemerkung || "-"))}</p>
             <button style="width: 100%; margin-top: 10px;" onclick="bearbeiten(${index}); closeDetails();">Bearbeiten</button>
             <button style="width: 100%; margin-top: 10px; background: #dc3545;" onclick="loeschen(${index}); renderKalender();">Löschen</button>
         `;
@@ -347,8 +173,7 @@ function zeigeDetailsTag(datum, eintragData) {
 
     html += `</div>`;
 
-    detailsContent.innerHTML = html;
-    detailsDiv.style.display = "block";
+    return html;
 }
 
 function zeigeQuickAddForm(datum) {
@@ -379,7 +204,7 @@ function zeigeQuickAddForm(datum) {
 
             <input type="hidden" id="quickDatum" value="${datum}">
 
-            <button style="width: 100%; margin-top: 10px;" onclick="speichernAusKalender()">✅ Speichern</button>
+            <button style="width: 100%; margin-top: 10px;" onclick="speichern(true)">✅ Speichern</button>
             <button style="width: 100%; margin-top: 10px; background: #6c757d;" onclick="closeDetails()">❌ Abbrechen</button>
         </div>
     `;
@@ -389,4 +214,3 @@ function zeigeQuickAddForm(datum) {
 }
 
 document.addEventListener("DOMContentLoaded", anzeigen);
-anzeigen();

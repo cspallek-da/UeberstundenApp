@@ -43,6 +43,7 @@
         <h3>1. Tages-Eintrag</h3>
         <p>Im Reiter „Einträge" erfasst du deine tägliche Arbeitszeit.</p>
         <p>Trage Datum, Kommen, Gehen, Pause und Sollzeit ein. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
+        <p>Bei einem Ende nach Mitternacht bestätige den Folgetag. Die Schicht zählt zum Startdatum. Bei mehreren Schichten die tägliche Sollzeit nur einmal ansetzen oder aufteilen.</p>
         <p><b>Beispiel:</b> Kommen 08:00, Gehen 16:30, Pause 30 Minuten, Sollzeit 7,5 Stunden ergibt 0h 30min Überstunden.</p>
 
         <h3>2. Monats-Nachtrag</h3>
@@ -94,7 +95,7 @@
         <p>TimeBalance kann als PWA auf dem iPhone genutzt werden.</p>
         <p>Nach Updates kann es nötig sein, die App einmal komplett zu schließen und neu zu öffnen, damit der neue Cache geladen wird.</p>
 
-        <p><b>Version:</b> 1.7</p>
+        <p><b>Version:</b> 2.0</p>
 
         <button onclick="hilfeAusblenden()">Schließen</button>
     </div>
@@ -224,7 +225,7 @@
         <div class="card">
             <h2>⚙️ Einstellungen</h2>
             <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
-            <p><b>Version:</b> <span id="appVersion">1.7</span></p>
+            <p><b>Version:</b> <span id="appVersion">2.0</span></p>
 
             <label>Name</label>
             <input type="text" id="einstellungName" placeholder="Vorname Nachname">
@@ -245,6 +246,7 @@
         </div>
     </div>
 
+    <script src="zeit.js"></script>
     <script src="app.js"></script>
     <script src="pdf.js"></script>
     <script src="date-format.js"></script>
