@@ -1,4 +1,4 @@
-const TIMEBALANCE_VERSION = "1.7";
+const TIMEBALANCE_VERSION = "2.0";
 
 function ladeEinstellungen() {
     const einstellungen = JSON.parse(localStorage.getItem("timebalance_einstellungen")) || {};
@@ -155,11 +155,7 @@ function importieren(event) {
         try {
             const daten = JSON.parse(e.target.result);
 
-            if (!daten.eintraege || !Array.isArray(daten.eintraege)) {
-                alert("Ungültige Backup-Datei.");
-                return;
-            }
-
+            const neu = pruefeBackup(daten);
             if (!confirm(erstelleImportVorschau(daten))) {
                 document.getElementById("importDatei").value = "";
                 return;
@@ -168,20 +164,24 @@ function importieren(event) {
             const sicherungsName = `timebalance-sicherheitsbackup-vor-import-${new Date().toISOString().substring(0, 10)}.json`;
             ladeJsonDateiHerunter(erstelleBackupDaten(), sicherungsName);
 
-            eintraege = daten.eintraege;
-
-            if (daten.einstellungen) {
-                localStorage.setItem("timebalance_einstellungen", JSON.stringify(daten.einstellungen));
-                fuelleEinstellungenFormular();
+            const key = "timebalance_einstellungen";
+            const vorher = localStorage.getItem(key);
+            if (daten.einstellungen) localStorage.setItem(key, JSON.stringify(daten.einstellungen));
+            if (!speichernInBrowser(neu)) {
+                if (vorher === null) localStorage.removeItem(key);
+                else localStorage.setItem(key, vorher);
+                return;
             }
-
-            speichernInBrowser();
+            fuelleEinstellungenFormular();
+            formularLeeren();
             anzeigen();
 
             document.getElementById("importDatei").value = "";
             alert("Backup wurde erfolgreich importiert.");
         } catch (fehler) {
-            alert("Backup konnte nicht gelesen werden.");
+            alert("Import fehlgeschlagen: " + fehler.message);
+        } finally {
+            event.target.value = "";
         }
     };
 
@@ -288,7 +288,7 @@ function pdfAnsichtMitAuswahl() {
                 <td>${htmlEscapen(formatDatumDeutsch(e.datum))}</td>
                 <td>${typ}</td>
                 <td>${htmlEscapen(e.kommen || "-")}</td>
-                <td>${htmlEscapen(e.gehen || "-")}</td>
+                <td>${htmlEscapen(e.gehen || "-")}${e.gehen < e.kommen ? " (+1 Tag)" : ""}</td>
                 <td class="${klasse}">${formatZeit(wert)}</td>
                 <td>${htmlEscapen(e.bemerkung || "")}</td>
             </tr>
