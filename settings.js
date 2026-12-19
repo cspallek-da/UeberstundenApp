@@ -1,9 +1,11 @@
-const TIMEBALANCE_VERSION = "2.0";
+const TIMEBALANCE_VERSION = "2.1";
 
 function ladeEinstellungen() {
     const einstellungen = JSON.parse(localStorage.getItem("timebalance_einstellungen")) || {};
 
     return {
+        land: einstellungen.land || "",
+        anspruch: einstellungen.anspruch || "",
         name: einstellungen.name || "",
         firma: einstellungen.firma || "",
         abteilung: einstellungen.abteilung || "",
@@ -14,6 +16,8 @@ function ladeEinstellungen() {
 
 function speichereEinstellungen() {
     const einstellungen = {
+        land: element("land").value,
+        anspruch: element("anspruch").value,
         name: document.getElementById("einstellungName").value.trim(),
         firma: document.getElementById("einstellungFirma").value.trim(),
         abteilung: document.getElementById("einstellungAbteilung").value.trim(),
@@ -21,13 +25,22 @@ function speichereEinstellungen() {
         vorgesetzter: document.getElementById("einstellungVorgesetzter").value.trim()
     };
 
-    localStorage.setItem("timebalance_einstellungen", JSON.stringify(einstellungen));
+    if (!element("anspruch").checkValidity()) return alert("Bitte ganze, nicht negative Urlaubstage eingeben.");
+    try {
+        sicherungErstellen();
+        localStorage.setItem("timebalance_einstellungen", JSON.stringify(einstellungen));
+    } catch {
+        return alert("Einstellungen konnten nicht gespeichert werden.");
+    }
+    statistik();
     alert("Einstellungen wurden gespeichert.");
 }
 
 function fuelleEinstellungenFormular() {
     const einstellungen = ladeEinstellungen();
 
+    element("land").value = einstellungen.land;
+    element("anspruch").value = einstellungen.anspruch;
     const name = document.getElementById("einstellungName");
     const firma = document.getElementById("einstellungFirma");
     const abteilung = document.getElementById("einstellungAbteilung");
@@ -164,10 +177,11 @@ function importieren(event) {
             const sicherungsName = `timebalance-sicherheitsbackup-vor-import-${new Date().toISOString().substring(0, 10)}.json`;
             ladeJsonDateiHerunter(erstelleBackupDaten(), sicherungsName);
 
+            sicherungErstellen();
             const key = "timebalance_einstellungen";
             const vorher = localStorage.getItem(key);
             if (daten.einstellungen) localStorage.setItem(key, JSON.stringify(daten.einstellungen));
-            if (!speichernInBrowser(neu)) {
+            if (!speichernInBrowser(neu, false)) {
                 if (vorher === null) localStorage.removeItem(key);
                 else localStorage.setItem(key, vorher);
                 return;
@@ -281,7 +295,7 @@ function pdfAnsichtMitAuswahl() {
     gefiltert.forEach(e => {
         const wert = e.ueberstunden || 0;
         const klasse = wert >= 0 ? "plus" : "minus";
-        const typ = e.typ === "nachtrag" ? "Nachtrag" : "Tag";
+        const typ = istFrei(e) ? abwesenheiten[e.typ] : e.typ === "nachtrag" ? "Nachtrag" : "Tag";
 
         bericht += `
             <tr>

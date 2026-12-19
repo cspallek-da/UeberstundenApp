@@ -40,6 +40,51 @@ class TimeBalance(unittest.TestCase):
             self.page.fill("#" + key, value)
         self.page.click("#speichernButton")
 
+    def test_absence(self):
+        p = self.page
+        p.locator(".tab-btn").nth(3).click()
+        p.select_option("#land", "BY")
+        p.fill("#anspruch", "30")
+        p.get_by_text("Einstellungen speichern", exact=True).click()
+        p.reload()
+        p.get_by_text("Urlaub & Krankheit", exact=True).click()
+        p.fill("#von", "2025-12-31")
+        p.fill("#bis", "2026-01-06")
+        p.get_by_text("Abwesenheit speichern", exact=True).click()
+        self.assertEqual(p.evaluate("eintraege.map(e => e.datum)"),
+                         ["2025-12-31", "2026-01-02", "2026-01-05"])
+        p.select_option("#freiArt", "krank")
+        p.fill("#von", "2026-01-07")
+        p.get_by_text("Abwesenheit speichern", exact=True).click()
+        p.get_by_text("Jahresstatistik & Resturlaub", exact=True).click()
+        p.fill("#jahrStat", "2026")
+        self.assertIn("Resturlaub 28", p.inner_text("#bilanz"))
+        self.assertIn("Krankheitstage 1", p.inner_text("#bilanz"))
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).length"), 4)
+        self.assertEqual(p.evaluate("JSON.parse(localStorage.timebalance_auto).eintraege.length"), 3)
+        p.evaluate("aktuellerKalenderMonat = new Date(2026, 0, 1)")
+        p.locator(".tab-btn").nth(1).click()
+        self.assertIn("Heilige Drei Könige", p.inner_text("#festListe"))
+        self.assertEqual(p.locator(".feiertag").count(), 2)
+        self.assertEqual(p.evaluate("feiertage(2026, 'SN')['2026-11-18']"), "Buß- und Bettag")
+        self.assertEqual(p.evaluate("feiertage(2026, 'HE')['2026-04-06']"), "Ostermontag")
+
+    def test_clock(self):
+        p = self.page
+        p.clock.set_fixed_time("2026-02-02T08:00:00")
+        p.click("#stempel")
+        p.reload()
+        p.clock.set_fixed_time("2026-02-02T16:30:00")
+        p.click("#stempel")
+        self.assertEqual(p.input_value("#kommen"), "08:00")
+        self.assertEqual(p.input_value("#gehen"), "16:30")
+        p.fill("#sollzeit", "8")
+        p.click("#speichernButton")
+        self.assertIsNone(p.evaluate("localStorage.getItem('timebalance_timer')"))
+        p.evaluate("aktuellerKalenderMonat = new Date(2026, 1, 1)")
+        p.locator(".tab-btn").nth(1).click()
+        self.assertIn("0h 0min", p.inner_text("#kalender"))
+
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:
             self.save(pause=pause)
