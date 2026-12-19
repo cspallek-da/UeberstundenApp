@@ -31,7 +31,7 @@ function speichereEinstellungen() {
 
     if (!vertragGueltig(einstellungen)) return alert("Bitte positive Stunden und eine gültige Monatsgrenze eingeben.");
     if (einstellungen.beruf==="mini" && !(+einstellungen.lohn>0)) return alert("Bitte den Stundenlohn für den Minijob eingeben.");
-    if (!planGueltig(einstellungen)) return alert("Bitte Pausenschwellen, Zuschläge und Uhrzeiten prüfen.");
+    if (!planGueltig(einstellungen)) return alert("Bitte Pausenschwellen, Stundenlohn und Uhrzeiten prüfen.");
     if (tageNamen.some((_,i)=>!element("tag"+i).checkValidity()))
         return alert("Bitte für jeden Wochentag 0 bis 24 Sollstunden eingeben.");
     if (!element("anspruch").checkValidity()) return alert("Bitte ganze, nicht negative Urlaubstage eingeben.");

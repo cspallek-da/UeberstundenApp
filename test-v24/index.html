@@ -65,7 +65,7 @@
                 <div class="miniLeiste"><progress id="miniBalken" max="1" aria-label="Anteil der Monatsgrenze"></progress><b id="prozent"></b></div>
                 <div class="paar"><div>Gebucht<b id="miniIst"></b></div><div>Noch möglich<b id="miniFrei"></b></div></div>
                 <p><span id="restText"></span> <b id="spielraum"></b></p>
-                <small>Schätzung aus gespeicherten Schichten zum aktuellen Stundenlohn. Ohne Zuschläge, bezahlte Fehlzeiten und weitere Zahlungen. Keine rechtliche Beurteilung.</small>
+                <small>Schätzung aus gespeicherten Schichten zum aktuellen Stundenlohn. Nur geleistete Arbeitszeit nach Pausen. Keine rechtliche Beurteilung.</small>
             </div>
         </section>
         <button class="card link" onclick="wechsel('eintrag');element('freiBox').open=true;element('freiBox').scrollIntoView()">Abwesenheit eintragen <span>→</span></button>
@@ -157,12 +157,10 @@
                 <table><thead><tr><th>Monat</th><th>Zeit</th><th>Grundlohn</th><th>Rest</th></tr></thead><tbody id="miniMonate"></tbody></table>
                 <small>Alle Monate mit aktuellem Lohn und aktueller Grenze. Negative Restbeträge zeigen Überschreitungen. Die Schicht zählt zum Startmonat.</small>
             </details>
-            <details><summary>Überstundenwert &amp; Zuschläge im Jahr</summary>
-                <p id="geld"></p>
-                <small>Bruttoschätzung mit aktuellen Sätzen. Zeiträume können sich überschneiden, Zuschläge werden addiert. Pausen werden anteilig verteilt. Schichten zählen zum Startjahr. Keine Lohnabrechnung.</small>
-            </details>
             <label for="vergleich">Monat vergleichen</label>
             <select id="vergleich" onchange="statistik()"></select>
+            <p id="geld"></p>
+            <small>Gebuchte Arbeitszeit nach Pausen × aktueller Stundenlohn. Schichten zählen zum Startmonat. Der Jahreswert summiert die gerundeten Monatsbeträge.</small>
             <p id="delta"></p>
             <h3>Monatssaldo</h3><div id="diagramm"></div>
         </section>
@@ -238,17 +236,6 @@
                     <label>Pause (min)<input id="minimum1" type="number"></label>
                     <label>Über Stunden<input id="grenze2" type="number" step="0.01"></label>
                     <label>Pause (min)<input id="minimum2" type="number"></label>
-                </div>
-            </details>
-            <details id="saetze"><summary>Zuschläge</summary>
-
-                <small>Beispielsätze in Prozent. Passe sie an deinen Vertrag an. Lohn und Sätze sind Teil des Backups.</small>
-                <div class="paar">
-                    <label>Nacht von<input type="time" id="nachtVon"></label>
-                    <label>bis<input type="time" id="nachtBis"></label>
-                    <label>Nacht (%)<input type="number" id="nacht" step="0.01"></label>
-                    <label>Sonntag (%)<input type="number" id="sonntag" step="0.01"></label>
-                    <label>Feiertag (%)<input type="number" id="feiertag" step="0.01"></label>
                 </div>
             </details>
             <details id="alarme"><summary>Erinnerungen</summary>

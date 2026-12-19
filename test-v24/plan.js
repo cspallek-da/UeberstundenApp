@@ -1,7 +1,7 @@
 const planStandard = {
     beruf:"voll", modell:"tag", wochenziel:"40", monatsziel:"173", limit:"603", hinweis:"0",
     automatik:"0", grenze1:"6", minimum1:"30", grenze2:"9", minimum2:"45",
-    lohn:"", nacht:"25", sonntag:"50", feiertag:"100", nachtVon:"22:00", nachtBis:"06:00",
+    lohn:"",
     erinnerungVon:"08:00", erinnerungBis:"16:30"
 };
 
@@ -18,9 +18,7 @@ function planGueltig(p) {
         zahl(p.grenze1,24) && zahl(p.grenze2,24) && +p.grenze1 < +p.grenze2 &&
         [p.minimum1,p.minimum2].every(v=>zahl(v,240) && Number.isInteger(+v)) &&
         +p.minimum1<=+p.minimum2 && (p.lohn==="" || zahl(p.lohn,100000)) &&
-        [p.nacht,p.sonntag,p.feiertag].every(v=>zahl(v,1000)) &&
-        [p.nachtVon,p.nachtBis,p.erinnerungVon,p.erinnerungBis].every(zeit) &&
-        p.nachtVon!==p.nachtBis;
+        [p.erinnerungVon,p.erinnerungBis].every(zeit);
 }
 
 function mindestpause(dauer,p) {
@@ -149,46 +147,19 @@ function filtern() {
 
 const euro = wert => wert.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
 
-function zuschlaege(daten,p) {
-    const plan = arbeitsplan(p);
-    const von = minuten(p.nachtVon), bis = minuten(p.nachtBis);
-    const stunden = {nacht:0,sonntag:0,feiertag:0};
-    for (const e of daten) {
-        if (e.typ && e.typ!=="tag") continue;
-        const start = minuten(e.kommen);
-        const ende = minuten(e.gehen) + (e.gehen<e.kommen ? 1440 : 0);
-        if (ende<=start) continue;
-        const faktor = e.arbeitsstunden/(ende-start);
-        for (let offset=0;offset<ende;offset+=1440) {
-            const {tag,fest} = plan(versatz(e.datum,offset/1440));
-            const a = Math.max(0,start-offset), b = Math.min(1440,ende-offset);
-            const schnitt = (x,y)=>Math.max(0,Math.min(b,y)-Math.max(a,x));
-            stunden.nacht += faktor * (von<bis ? schnitt(von,bis) : schnitt(von,1440)+schnitt(0,bis));
-            if (tag===0) stunden.sonntag += faktor*(b-a);
-            if (fest) stunden.feiertag += faktor*(b-a);
-        }
-    }
-    return stunden;
-}
-
 function geld(daten) {
-    const profil = ladeEinstellungen();
+    const p = ladeEinstellungen();
     const ausgabe = element("geld");
-    if (!profil.lohn) {
+    if (!Number(p.lohn)) {
         ausgabe.textContent = "Lege unter Optionen deinen Stundenlohn fest.";
         return;
     }
-    const saldo = daten.reduce((s,e)=>s+e.ueberstunden,0);
-    const stunden = zuschlaege(daten,profil);
-    let summe = 0;
-    const zeilen = Object.entries({nacht:"Nacht",sonntag:"Sonntag",feiertag:"Feiertag"}).map(([k,name])=>{
-        const wert = stunden[k]*profil.lohn*profil[k]/100;
-        summe += wert;
-        return name+" · "+formatZeit(stunden[k])+" · "+euro(wert);
-    });
-    ausgabe.textContent = (profil.modell==="frei" ? "Grundlohn: "+euro(summeZeit(daten)*profil.lohn) :
-        "Wert positiver Überstunden: "+euro(Math.max(0,saldo)*profil.lohn))+"\n"+
-        zeilen.join("\n")+"\nZuschläge gesamt: "+euro(summe);
+    const monate = Array.from({length:12}, (_,i) =>
+        monatslohn(daten.filter(e => Number(e.datum.slice(5,7))===i+1),p));
+    const monat = monate[Number(element("vergleich").value)];
+    const jahrCent = monate.reduce((summe,m)=>summe+m.cent,0);
+    ausgabe.textContent = formatZeit(monat.minuten/60)+" × "+euro(+p.lohn)+"/h"+
+        "\nGrundlohn im Monat: "+euro(monat.cent/100)+"\nGrundlohn im Jahr: "+euro(jahrCent/100);
 }
 
 // Lokale Uhrzeiten ohne Zeitzonenbindung für die Kalender-App.
