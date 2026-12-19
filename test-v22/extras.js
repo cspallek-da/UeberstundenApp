@@ -1,0 +1,132 @@
+const element = id => document.getElementById(id);
+const abwesenheiten = { urlaub: "Urlaub", krank: "Krankheit", ausgleich: "Freizeitausgleich" };
+const istFrei = e => Object.hasOwn(abwesenheiten, e.typ);
+const zweistellig = zahl => String(zahl).padStart(2, "0");
+const datumLokal = d => [d.getFullYear(), zweistellig(d.getMonth()+1), zweistellig(d.getDate())].join("-");
+const uhrzeit = d => zweistellig(d.getHours()) + ":" + zweistellig(d.getMinutes());
+
+function abwesenheit(datum, typ) {
+    return { datum, typ, kommen: "-", gehen: "-", pause: 0, sollzeit: 0,
+        arbeitsstunden: 0, ueberstunden: 0, bemerkung: "" };
+}
+
+function freiSpeichern() {
+    const von = element("von").value;
+    const bis = element("bis").value || von;
+    if (!von || bis < von || Date.parse(bis)-Date.parse(von) > 365*86400000)
+        return alert("Bitte einen gültigen Zeitraum bis 366 Tage wählen.");
+    const neu = [];
+    const tage = {};
+    for (let d = new Date(von); d <= new Date(bis); d.setUTCDate(d.getUTCDate()+1)) {
+        const datum = d.toISOString().slice(0,10);
+        const jahr = d.getUTCFullYear();
+        tage[jahr] ??= feiertage(jahr, element("land").value);
+        if (element("werktage").checked && ([0,6].includes(d.getUTCDay()) || tage[jahr][datum])) continue;
+        if (eintraege.some(e => e.datum === datum && e.typ !== "nachtrag"))
+            return alert(formatDatumDeutsch(datum) + " ist bereits belegt. Keine Tage gespeichert.");
+        const frei = abwesenheit(datum, element("freiArt").value);
+        if (frei.typ === "ausgleich") {
+            frei.sollzeit = tagesSoll(datum);
+            if (!frei.sollzeit) continue;
+            frei.ueberstunden = -frei.sollzeit;
+        }
+        neu.push(frei);
+    }
+    if (!neu.length) return alert("Keine passenden Tage im Zeitraum.");
+    if (!confirm(neu.length + " Tage als " + abwesenheiten[neu[0].typ] + " speichern? Saldoänderung " + formatZeit(neu.reduce((s,e)=>s+e.ueberstunden,0)))) return;
+    if (speichernInBrowser([...eintraege, ...neu])) {
+        anzeigen();
+        element("bis").value = "";
+        element("freiStatus").textContent = neu.length + " Tage gespeichert.";
+    }
+}
+
+function statistik() {
+    const jahr = element("jahrStat").value;
+    dashboard();
+    monatsvergleich(jahr);
+    const daten = eintraege.filter(e => e.datum.startsWith(jahr + "-"));
+    const summe = feld => formatZeit(daten.reduce((s,e) => s + (e[feld] || 0), 0));
+    const anzahl = typ => daten.filter(e => e.typ === typ).length;
+    const urlaub = anzahl("urlaub");
+    const budget = Number(ladeEinstellungen().anspruch || NaN);
+    element("bilanz").textContent = "Arbeitszeit " + summe("arbeitsstunden") + " · Saldo " +
+        summe("ueberstunden") + " · Krankheitstage " + anzahl("krank") + " · Urlaubstage " + urlaub +
+        (Number.isFinite(budget) ? " · Resturlaub " + (budget-urlaub) : "");
+    const monate = Array(12).fill(0);
+    for (const e of daten) monate[Number(e.datum.slice(5,7))-1] += e.ueberstunden;
+    const max = Math.max(1, ...monate.map(Math.abs));
+    element("diagramm").innerHTML = monate.map((wert,i) =>
+        `<div><span>${new Date(2020,i,1).toLocaleString("de-DE",{month:"short"})}</span>
+        <i><b style="width:${50*Math.abs(wert)/max}%;${wert<0?"right:50%;background:#c95037":"left:50%"}"></b></i>
+        <span>${formatZeit(wert)}</span></div>`).join("");
+}
+
+const timerKey = "tbtest22_timer";
+function tick() {
+    const timer = JSON.parse(localStorage.getItem(timerKey));
+    const sek = timer ? Math.max(0,Math.floor(((timer.ende || Date.now())-timer.start-pausenzeit(timer))/1000)) : 0;
+    element("laufzeit").textContent = [Math.floor(sek/3600), Math.floor(sek/60)%60, sek%60].map(zweistellig).join(":");
+    element("stempel").textContent = !timer ? "Einstempeln" : timer.ende ? "Zeiten ins Formular übernehmen" : "Ausstempeln";
+    element("pausieren").hidden = !timer || !!timer.ende;
+    element("pausieren").textContent = timer?.seit ? "Weiter" : "Pause";
+    element("statusZeit").textContent = !timer ? "Stempeluhr" : timer.ende ? "Noch nicht gespeichert" :
+        timer.seit ? "Pause läuft" : "Seit " + uhrzeit(new Date(timer.start)) + " Uhr";
+    element("pausenstand").textContent = timer ? "Pause · " + Math.floor(pausenzeit(timer)/60000) + " min" : "";
+    element("verwerfen").hidden = !timer;
+}
+function stempeln() {
+    const timer = JSON.parse(localStorage.getItem(timerKey));
+    if (!timer) {
+        localStorage.setItem(timerKey, JSON.stringify({start: Date.now()}));
+    } else {
+        timer.ende ??= Date.now();
+        localStorage.setItem(timerKey, JSON.stringify(timer));
+        tick();
+        if (timer.ende - timer.start >= 86400000) return alert("Bitte diese Schicht manuell aufteilen.");
+        if (bearbeitungsIndex !== null || element("kommen").value || element("gehen").value) {
+            if (!confirm("Aktuelles Formular durch Stempelzeiten ersetzen?")) return;
+        }
+        formularLeeren();
+        element("datum").value = datumLokal(new Date(timer.start));
+        element("kommen").value = uhrzeit(new Date(timer.start));
+        element("gehen").value = uhrzeit(new Date(timer.ende));
+        element("pause").value = Math.round(pausenzeit(timer)/60000);
+        element("datum").onchange();
+        wechsel("eintrag");
+    }
+    tick();
+}
+
+function sicherungErstellen() {
+    const daten = erstelleBackupDaten();
+    localStorage.setItem("tbtest22_auto", JSON.stringify(daten));
+    sicherungAnzeigen();
+}
+function sicherungAnzeigen() {
+    const daten = JSON.parse(localStorage.getItem("tbtest22_auto"));
+    element("autoDownload").disabled = !daten;
+    element("autoStand").textContent = daten ?
+        new Date(daten.exportiertAm).toLocaleString("de-DE") + " · " + daten.eintraege.length + " Einträge" :
+        "Noch keine Sicherung vorhanden.";
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+    for (const [code,name] of Object.entries(laender)) element("land").add(new Option(name,code));
+    element("von").value = datumLokal(new Date());
+    element("jahrStat").value = new Date().getFullYear();
+    element("jahrStat").oninput = statistik;
+    element("autoDownload").onclick = () => ladeJsonDateiHerunter(
+        JSON.parse(localStorage.getItem("tbtest22_auto")), "TimeBalance-vorher.json");
+    element("verwerfen").onclick = () => {
+        if (confirm("Stempelzeiten verwerfen?")) {
+            localStorage.removeItem(timerKey);
+            tick();
+        }
+    };
+    fuelleEinstellungenFormular();
+    sicherungAnzeigen();
+    statistik();
+    tick();
+    setInterval(tick,1000);
+});

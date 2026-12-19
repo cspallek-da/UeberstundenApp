@@ -1,0 +1,223 @@
+function formatDatumDeutsch(datum) {
+    if (!datum || typeof datum !== "string") {
+        return "";
+    }
+
+    const teile = datum.split("-");
+
+    if (teile.length !== 3) {
+        return datum;
+    }
+
+    return `${teile[2]}.${teile[1]}.${teile[0]}`;
+}
+
+function formatMonatDeutsch(monat) {
+    if (!monat || typeof monat !== "string") {
+        return "";
+    }
+
+    const teile = monat.split("-");
+
+    if (teile.length !== 2) {
+        return monat;
+    }
+
+    return `${teile[1]}.${teile[0]}`;
+}
+
+function anzeigen() {
+    const liste = document.getElementById("liste");
+    const saldoAnzeige = document.getElementById("saldo");
+    const monatsuebersicht = document.getElementById("monatsuebersicht");
+
+    if (!liste || !saldoAnzeige || !monatsuebersicht) {
+        return;
+    }
+
+    liste.innerHTML = "";
+    monatsuebersicht.innerHTML = "";
+
+    let saldo = 0;
+    let monate = {};
+
+    eintraege.forEach((eintrag, index) => {
+        const wert = eintrag.ueberstunden || 0;
+        saldo += wert;
+
+        const monat = eintrag.datum.substring(0, 7);
+
+        if (!monate[monat]) {
+            monate[monat] = 0;
+        }
+
+        monate[monat] += wert;
+
+        const div = document.createElement("div");
+        div.className = "eintrag";
+
+        const klasse = wert >= 0 ? "plus" : "minus";
+
+        if (istFrei(eintrag)) {
+            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</strong>
+                <button onclick="loeschen(${index})">Löschen</button>`;
+        } else if (eintrag.typ === "nachtrag") {
+            div.innerHTML = `
+                <strong>${formatMonatDeutsch(eintrag.datum.substring(0, 7))} - Monats-Nachtrag</strong><br>
+                <span class="${klasse}">${formatZeit(wert)}</span><br>
+                ${htmlEscapen(String(eintrag.bemerkung || ""))}
+                <br><br>
+                <button onclick="loeschen(${index})">Löschen</button>
+            `;
+        } else {
+            div.innerHTML = `
+                <strong>${formatDatumDeutsch(eintrag.datum)}</strong><br>
+                Kommen: ${htmlEscapen(String(eintrag.kommen))} | Gehen: ${htmlEscapen(eintrag.gehen)}${eintrag.gehen < eintrag.kommen ? " (+1 Tag)" : ""}<br>
+                Pause: ${htmlEscapen(String(eintrag.pause))} Minuten<br>
+                Arbeitszeit: ${formatZeit(eintrag.arbeitsstunden)}<br>
+                Sollzeit: ${formatZeit(eintrag.sollzeit)}<br>
+                <span class="${klasse}">Überstunden: ${formatZeit(wert)}</span><br>
+                ${htmlEscapen(String(eintrag.bemerkung || ""))}
+                <br><br>
+                <button onclick="bearbeiten(${index})">Bearbeiten</button>
+                <button onclick="loeschen(${index})">Löschen</button>
+            `;
+        }
+
+        liste.appendChild(div);
+    });
+
+    Object.keys(monate).sort().forEach(monat => {
+        const wert = monate[monat];
+
+        const div = document.createElement("div");
+        div.className = "eintrag";
+
+        const klasse = wert >= 0 ? "plus" : "minus";
+
+        div.innerHTML = `
+            <strong>${formatMonatDeutsch(monat)}</strong><br>
+            <span class="${klasse}">${formatZeit(wert)}</span>
+        `;
+
+        monatsuebersicht.appendChild(div);
+    });
+
+    saldoAnzeige.textContent = formatZeit(saldo);
+    statistik();
+}
+
+function gefiltertePdfEintraege() {
+    const zeitraum = document.getElementById("pdfZeitraum").value;
+
+    if (zeitraum === "jahr") {
+        const jahr = document.getElementById("pdfJahr").value;
+
+        if (!jahr) {
+            alert("Bitte ein Jahr eingeben.");
+            return null;
+        }
+
+        return {
+            titel: `Jahr ${jahr}`,
+            eintraege: eintraege.filter(e => e.datum.startsWith(`${jahr}-`))
+        };
+    }
+
+    if (zeitraum === "monat") {
+        const monat = document.getElementById("pdfMonat").value;
+
+        if (!monat) {
+            alert("Bitte einen Monat auswählen.");
+            return null;
+        }
+
+        return {
+            titel: `Monat ${formatMonatDeutsch(monat)}`,
+            eintraege: eintraege.filter(e => e.datum.startsWith(monat))
+        };
+    }
+
+    return {
+        titel: "Alle Einträge",
+        eintraege: [...eintraege]
+    };
+}
+
+function zeigeDetailsTag(datum, gruppe) {
+    document.getElementById("selectedDate").textContent = formatDatumDeutsch(datum);
+    document.getElementById("selectedDateDetails").innerHTML = gruppe.map(detailHtml).join("") + (gruppe.some(item => istFrei(item.eintrag)) ? "" :
+        `<button onclick="zeigeQuickAddForm('${datum}')">Weitere Schicht erfassen</button>`);
+    document.getElementById("kalenderDetails").style.display = "block";
+}
+
+function detailHtml({ eintrag, index }) {
+    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</p>
+        <button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
+    let html = `<div style="margin: 15px 0;">`;
+
+    if (eintrag.typ === "nachtrag") {
+        html += `
+            <p><strong>Typ:</strong> Monats-Nachtrag</p>
+            <p><strong>Überstunden:</strong> <span class="${eintrag.ueberstunden >= 0 ? 'plus' : 'minus'}">${formatZeit(eintrag.ueberstunden)}</span></p>
+            <p><strong>Bemerkung:</strong> ${htmlEscapen(String(eintrag.bemerkung || "-"))}</p>
+            <button style="width: 100%; margin-top: 10px;" onclick="loeschen(${index}); renderKalender();">Löschen</button>
+        `;
+    } else {
+        html += `
+            <p><strong>Kommen:</strong> ${htmlEscapen(String(eintrag.kommen))}</p>
+            <p><strong>Gehen:</strong> ${htmlEscapen(eintrag.gehen)}${eintrag.gehen < eintrag.kommen ? " (+1 Tag)" : ""}</p>
+            <p><strong>Pause:</strong> ${htmlEscapen(String(eintrag.pause))} Minuten</p>
+            <p><strong>Arbeitszeit:</strong> ${formatZeit(eintrag.arbeitsstunden)}</p>
+            <p><strong>Sollzeit:</strong> ${formatZeit(eintrag.sollzeit)}</p>
+            <p><strong>Überstunden:</strong> <span class="${eintrag.ueberstunden >= 0 ? 'plus' : 'minus'}">${formatZeit(eintrag.ueberstunden)}</span></p>
+            <p><strong>Bemerkung:</strong> ${htmlEscapen(String(eintrag.bemerkung || "-"))}</p>
+            <button style="width: 100%; margin-top: 10px;" onclick="bearbeiten(${index}); closeDetails();">Bearbeiten</button>
+            <button style="width: 100%; margin-top: 10px; background: #dc3545;" onclick="loeschen(${index}); renderKalender();">Löschen</button>
+        `;
+    }
+
+    html += `</div>`;
+
+    return html;
+}
+
+function zeigeQuickAddForm(datum) {
+    const detailsDiv = document.getElementById("kalenderDetails");
+    const dateSpan = document.getElementById("selectedDate");
+    const detailsContent = document.getElementById("selectedDateDetails");
+
+    dateSpan.textContent = formatDatumDeutsch(datum);
+
+    const html = `
+        <div style="margin: 15px 0;">
+            <p><strong>Neuer Eintrag für ${formatDatumDeutsch(datum)}</strong></p>
+
+            <label style="display: block; margin-top: 10px;">Kommen</label>
+            <input type="time" id="quickKommen" style="width: 100%; padding: 8px; box-sizing: border-box;">
+
+            <label style="display: block; margin-top: 10px;">Gehen</label>
+            <input type="time" id="quickGehen" style="width: 100%; padding: 8px; box-sizing: border-box;">
+
+            <label style="display: block; margin-top: 10px;">Pause (Minuten)</label>
+            <input type="number" id="quickPause" value="30" style="width: 100%; padding: 8px; box-sizing: border-box;">
+
+            <label style="display: block; margin-top: 10px;">Sollzeit (Stunden)</label>
+            <input type="number" id="quickSollzeit" step="0.01" value="6" style="width: 100%; padding: 8px; box-sizing: border-box;">
+
+            <label style="display: block; margin-top: 10px;">Bemerkung</label>
+            <input type="text" id="quickBemerkung" placeholder="Optional" style="width: 100%; padding: 8px; box-sizing: border-box;">
+
+            <input type="hidden" id="quickDatum" value="${datum}">
+
+            <button style="width: 100%; margin-top: 10px;" onclick="speichern(true)">✅ Speichern</button>
+            <button style="width: 100%; margin-top: 10px; background: #6c757d;" onclick="closeDetails()">❌ Abbrechen</button>
+        </div>
+    `;
+
+    detailsContent.innerHTML = html;
+    element("quickSollzeit").value = vorschlag(datum);
+    detailsDiv.style.display = "block";
+}
+
+document.addEventListener("DOMContentLoaded", anzeigen);

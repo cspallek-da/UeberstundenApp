@@ -1,0 +1,46 @@
+const CACHE_NAME = "tbtest22-v28";
+
+const FILES_TO_CACHE = [
+    "./",
+    "./index.html",
+    "./app.js",
+    "./zeit.js",
+    "./feiertage.js",
+    "./extras.js",
+    "./dashboard.js",
+    "./pdf.js",
+    "./date-format.js",
+    "./settings.js",
+    "./style.css",
+    "./manifest.json",
+    "./impressum.html",
+    "./datenschutz.html",
+    "./icon-192.png",
+    "./icon-512.png"
+];
+
+self.addEventListener("install", event => {
+    event.waitUntil(
+        caches.open(CACHE_NAME).then(cache => cache.addAll(FILES_TO_CACHE.map(path => new Request(path, { cache: "reload" }))))
+    );
+    self.skipWaiting();
+});
+
+self.addEventListener("activate", event => {
+    event.waitUntil(
+        caches.keys().then(cacheNames => Promise.all(
+            cacheNames.map(cacheName => {
+                if (cacheName.startsWith("tbtest22-v") && cacheName !== CACHE_NAME) {
+                    return caches.delete(cacheName);
+                }
+            })
+        ))
+    );
+    self.clients.claim();
+});
+
+self.addEventListener("fetch", event => {
+    event.respondWith(
+        caches.match(event.request).then(cachedResponse => cachedResponse || fetch(event.request))
+    );
+});
