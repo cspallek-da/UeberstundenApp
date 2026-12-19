@@ -77,7 +77,8 @@ function speichern(kalender = false) {
         tag = berechneTag({
             datum: feld("datum").value, kommen: feld("kommen").value,
             gehen: feld("gehen").value, pause: feld("pause").valueAsNumber,
-            sollzeit: feld("sollzeit").valueAsNumber, bemerkung: feld("bemerkung").value
+            sollzeit: ladeEinstellungen().modell==="tag" ? feld("sollzeit").valueAsNumber :
+                (!kalender && bearbeitungsIndex!==null ? eintraege[bearbeitungsIndex].sollzeit : tagesSoll(feld("datum").value)), bemerkung: feld("bemerkung").value
         });
     } catch (fehler) {
         return alert(fehler.message);
@@ -286,7 +287,10 @@ function renderKalender() {
             const gruppe = eintraegeProTag[datum];
             const ueberstunden = gruppe.reduce((summe, item) => summe + item.eintrag.ueberstunden, 0);
 
-            if (gruppe.every(item => item.eintrag.typ === "nachtrag")) {
+            if (ladeEinstellungen().modell!=="tag") {
+                className += " neutral";
+                wert = formatZeit(gruppe.reduce((s,{eintrag:e})=>s+(e.typ==="nachtrag"?e.ueberstunden:e.arbeitsstunden),0));
+            } else if (gruppe.every(item => item.eintrag.typ === "nachtrag")) {
                 className += " nachtrag";
                 wert = formatZeit(ueberstunden);
             } else {

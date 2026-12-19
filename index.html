@@ -19,7 +19,7 @@
 </head>
 <body>
 
-    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.3</small></h1>
+    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.4</small></h1>
     <nav class="tabs" aria-label="Hauptmenü">
         <button id="nav-home" class="tab-btn active" onclick="wechsel('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Home</button>
         <button id="nav-kalender" class="tab-btn" onclick="wechsel('kalender')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M8 16H10"/></svg>Kalender</button>
@@ -31,15 +31,18 @@
         <p id="heute"></p>
         <h2 id="gruss"></h2>
         <section class="hero">
-            <span>Überstundensaldo</span>
+            <span id="kontoTitel">Überstundensaldo</span>
             <strong id="saldo"></strong>
-            <div class="paar"><div>Heute gebucht<b id="gebucht"></b></div><div>Tagessoll<b id="ziel"></b></div></div>
+            <div class="paar"><div>Heute gebucht<b id="gebucht"></b></div><div><span id="zielTitel">Tagessoll</span><b id="ziel"></b></div></div>
+            <div id="periodeInfo" hidden></div>
+            <small id="kontoInfo" hidden></small>
         </section>
         <section class="paar kpis">
             <div class="card">Resturlaub<b id="rest"></b></div>
             <div class="card">Krankheitstage<b id="krankzahl"></b></div>
         </section>
         <section class="card stempelbox">
+            <p id="schichtHinweis" role="status" hidden></p>
             <span id="statusZeit">Stempeluhr</span>
             <output id="laufzeit">00:00:00</output>
             <small id="pausenstand"></small>
@@ -52,6 +55,17 @@
                 <button id="stempel" onclick="stempeln()">Einstempeln</button>
             </div>
             <button id="verwerfen" class="leise" hidden>Stempelzeiten verwerfen</button>
+        </section>
+        <section class="card" id="miniBox" hidden>
+            <h2 id="miniTitel"></h2>
+            <p id="miniHinweis"></p>
+            <div id="miniZahlen">
+                <div class="paar"><div>Grundlohn<b id="verdient"></b></div><div>Monatsgrenze<b id="grenze"></b></div></div>
+                <div class="miniLeiste"><progress id="miniBalken" max="1" aria-label="Anteil der Monatsgrenze"></progress><b id="prozent"></b></div>
+                <div class="paar"><div>Gebucht<b id="miniIst"></b></div><div>Noch möglich<b id="miniFrei"></b></div></div>
+                <p><span id="restText"></span> <b id="spielraum"></b></p>
+                <small>Schätzung aus gespeicherten Schichten zum aktuellen Stundenlohn. Ohne Zuschläge, bezahlte Fehlzeiten und weitere Zahlungen. Keine rechtliche Beurteilung.</small>
+            </div>
         </section>
         <button class="card link" onclick="wechsel('eintrag');element('freiBox').open=true;element('freiBox').scrollIntoView()">Abwesenheit eintragen <span>→</span></button>
     </main>
@@ -71,7 +85,7 @@
             <label>Pause in Minuten</label>
             <input type="number" id="pause" value="30">
 
-            <label>Sollzeit in Stunden</label>
+            <label id="sollLabel">Sollzeit in Stunden</label>
             <input type="number" id="sollzeit" step="0.01" value="6">
 
             <label>Bemerkung</label>
@@ -87,7 +101,7 @@
                 <label for="von">Von</label><input id="von" type="date">
                 <label for="bis">Bis einschließlich (optional)</label><input id="bis" type="date">
                 <label><input type="checkbox" id="werktage" checked> Nur geplante Arbeitstage ohne Feiertage</label>
-                <p>Freizeitausgleich zieht das jeweilige Tagessoll ab. Urlaub und Krankheit sind saldoneutral. Bundesland in den Einstellungen wählen.</p>
+                <p>Beim Tagessoll zieht Freizeitausgleich die Sollstunden ab. Bei flexiblen Zeiten zählt das Periodensoll. Bundesland in den Einstellungen wählen.</p>
                 <button onclick="freiSpeichern()">Abwesenheit speichern</button>
                 <output id="freiStatus"></output>
             </details>
@@ -131,12 +145,17 @@
             </div>
             <table><thead><tr><th>Tag</th><th>Soll</th><th>Ist</th></tr></thead><tbody id="wochentage"></tbody></table>
             <p id="wochenSumme"></p>
-            <small>Ganze Woche nach Arbeitszeitmodell. Urlaub, Krankheit und Feiertage sind sollfrei. Nur gebuchte Arbeitszeiten, ohne Monatsnachträge.</small>
+            <small id="wochenInfo">Ganze Woche nach Arbeitszeitmodell. Urlaub, Krankheit und Feiertage sind sollfrei. Nur gebuchte Arbeitszeiten, ohne Monatsnachträge.</small>
         </section>
         <section class="card">
             <h2>Jahresstatistik &amp; Resturlaub</h2>
             <label for="jahrStat">Jahr</label><input id="jahrStat" type="number" min="1900" max="9999">
             <p id="bilanz"></p>
+            <details id="miniJahr" hidden><summary>Minijob · Jahresübersicht</summary>
+                <p id="miniSumme"></p>
+                <table><thead><tr><th>Monat</th><th>Zeit</th><th>Grundlohn</th><th>Rest</th></tr></thead><tbody id="miniMonate"></tbody></table>
+                <small>Alle Monate mit aktuellem Lohn und aktueller Grenze. Negative Restbeträge zeigen Überschreitungen. Die Schicht zählt zum Startmonat.</small>
+            </details>
             <details><summary>Überstundenwert &amp; Zuschläge im Jahr</summary>
                 <p id="geld"></p>
                 <small>Bruttoschätzung mit aktuellen Sätzen. Zeiträume können sich überschneiden, Zuschläge werden addiert. Pausen werden anteilig verteilt. Schichten zählen zum Startjahr. Keine Lohnabrechnung.</small>
@@ -186,6 +205,22 @@
         <button class="card link" id="backupLink" onclick="wechsel('backup')">Backup &amp; PDF <span>→</span></button>
         <div class="card">
             <h2>Einstellungen</h2>
+            <label>Beschäftigung<select id="beruf" onchange="berufWaehlen()">
+                <option value="voll">Vollzeit</option><option value="teil">Teilzeit</option><option value="mini">Minijob</option>
+            </select></label>
+            <label>Stundenmodell<select id="modell" onchange="vertragsfelder()">
+                <option value="tag">Soll pro Wochentag</option><option value="woche">Flexible Woche</option>
+                <option value="monat">Flexibler Monat</option><option value="frei">Ohne feste Sollstunden</option>
+            </select></label>
+            <label>Wochenstunden<input id="wochenziel" type="number" step="0.01" min="0.01" max="168"></label>
+            <label>Monatsstunden<input id="monatsziel" type="number" step="0.01" min="0.01" max="744"></label>
+            <label>Brutto pro Stunde (€)<input id="lohn" type="number" step="0.01" placeholder="Optional"></label>
+            <div id="limitBox" hidden><label>Monatliche Verdienstgrenze (€)<input type="number" min="0.01" step="0.01" id="limit"></label>
+                <small>603 € als Beispiel für 2026. Prüfe den Wert für dein Jahr. Warnung ab 80 %, rot bei Überschreitung.</small></div>
+            <small>Das Modell gilt für die gesamte Auswertung. Bei flexibler Woche oder flexiblem Monat zählt das volle Soll einmal pro Zeitraum mit Schicht oder Freizeitausgleich. Urlaub, Krankheit und Feiertage bei Bedarf per Nachtrag gutschreiben. Die gespeicherten Schichtdaten bleiben erhalten.</small>
+            <label>Hinweis nach Nettoarbeitszeit<select id="hinweis"><option value="0">Aus</option><option value="6">6 Stunden</option><option value="8">8 Stunden</option><option value="10">10 Stunden</option></select></label>
+            <small>Hinweise erscheinen in der geöffneten App. Nach 12 Stunden prüft die App zusätzlich, ob die Schicht noch läuft.</small>
+            <button onclick="speichereEinstellungen()">Modell speichern</button>
             <label for="land">Bundesland am Arbeitsort</label>
             <select id="land"><option value="">Nur bundesweite Feiertage</option></select>
             <small>Ohne örtliche Sonderregeln. Bereits gebuchte Tage bleiben unverändert.</small>
@@ -204,8 +239,8 @@
                     <label>Pause (min)<input id="minimum2" type="number"></label>
                 </div>
             </details>
-            <details id="saetze"><summary>Stundenlohn &amp; Zuschläge</summary>
-                <label>Brutto pro Stunde (€)<input id="lohn" type="number" step="0.01" placeholder="Optional"></label>
+            <details id="saetze"><summary>Zuschläge</summary>
+
                 <small>Beispielsätze in Prozent. Passe sie an deinen Vertrag an. Lohn und Sätze sind Teil des Backups.</small>
                 <div class="paar">
                     <label>Nacht von<input type="time" id="nachtVon"></label>
@@ -222,7 +257,7 @@
                 <button class="leise" onclick="erinnerungen()">Kalenderdatei laden (.ics)</button>
             </details>
             <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
-            <p><b>Version:</b> <span id="appVersion">2.3</span></p>
+            <p><b>Version:</b> <span id="appVersion">2.4</span></p>
 
             <label>Name</label>
             <input type="text" id="einstellungName" placeholder="Vorname Nachname">
@@ -368,6 +403,7 @@
 
     <script src="zeit.js"></script>
     <script src="feiertage.js"></script>
+    <script src="beruf.js"></script>
     <script src="plan.js"></script>
     <script src="dashboard.js"></script>
     <script src="extras.js"></script>

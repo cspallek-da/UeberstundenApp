@@ -100,3 +100,16 @@ th:first-child { text-align:left }
 .paar label { min-width:0 }
 .paar input { padding:8px 4px }
 #treffer { color:var(--sub); font-size:14px }
+
+#periodeInfo { padding-top:12px; font-size:15px; font-weight:600 }
+#kontoInfo { display:block; margin-top:6px; color:#d5eee9; font-size:13px }
+#miniBox { border-top:4px solid var(--signal,var(--line)) }
+[data-stufe=gruen] { --signal:#169465 }
+[data-stufe=orange] { --signal:#ed942f }
+[data-stufe=rot] { --signal:#e44d59 }
+#miniHinweis::before,#miniMonate th::before { content:""; display:inline-block; width:9px; height:9px; background:var(--signal); border-radius:50%; margin-right:6px }
+.miniLeiste { display:flex; align-items:center; gap:12px; margin:15px 0 }
+.miniLeiste progress { accent-color:var(--signal); flex:1; min-width:0 }
+#miniZahlen p { margin:12px 0 5px }
+#miniMonate td,#miniMonate th,#miniJahr thead th { font-size:clamp(11px,3vw,14px) }
+#schichtHinweis { background:#fff0d6; color:#763f08; border-radius:12px; padding:12px }

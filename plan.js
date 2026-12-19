@@ -1,4 +1,5 @@
 const planStandard = {
+    beruf:"voll", modell:"tag", wochenziel:"40", monatsziel:"173", limit:"603", hinweis:"0",
     automatik:"0", grenze1:"6", minimum1:"30", grenze2:"9", minimum2:"45",
     lohn:"", nacht:"25", sonntag:"50", feiertag:"100", nachtVon:"22:00", nachtBis:"06:00",
     erinnerungVon:"08:00", erinnerungBis:"16:30"
@@ -13,7 +14,7 @@ function planGueltig(p) {
         return /^\d+(\.\d{1,2})?$/.test(wert) && Number(wert)<=max;
     }
     const zeit = wert => /^([01]\d|2[0-3]):[0-5]\d$/.test(wert);
-    return ["0","1"].includes(p.automatik) &&
+    return vertragGueltig(p) && ["0","1"].includes(p.automatik) &&
         zahl(p.grenze1,24) && zahl(p.grenze2,24) && +p.grenze1 < +p.grenze2 &&
         [p.minimum1,p.minimum2].every(v=>zahl(v,240) && Number.isInteger(+v)) &&
         +p.minimum1<=+p.minimum2 && (p.lohn==="" || zahl(p.lohn,100000)) &&
@@ -42,6 +43,7 @@ function prognose(timer,sek) {
     box.hidden = !timer || !!timer.ende;
     if (box.hidden) return;
     const p = ladeEinstellungen();
+    if (p.modell!=="tag") { box.hidden = true; return; }
     const start = new Date(timer.start);
     const datum = datumLokal(start);
     const gebucht = eintraege.filter(e=>e.datum===datum).reduce((s,e)=>s+(e.arbeitsstunden||0),0);
@@ -79,6 +81,7 @@ function arbeitsplan(p) {
 function wochenbericht() {
     const datum = element("wochenDatum").value;
     if (!datum) return;
+    const profil = ladeEinstellungen();
     const mo = versatz(datum,-((new Date(datum).getUTCDay()+6)%7));
     const plan = arbeitsplan(ladeEinstellungen());
     let soll=0, ist=0;
@@ -90,10 +93,14 @@ function wochenbericht() {
         const arbeit = daten.reduce((s,e)=>s+(e.arbeitsstunden||0),0);
         soll += vorgabe;
         ist += arbeit;
-        return `<tr><th>${tag} ${d.slice(-2)}.${d.slice(5,7)}.</th><td>${formatZeit(vorgabe)}</td><td>${formatZeit(arbeit)}</td></tr>`;
+        return `<tr><th>${tag} ${d.slice(-2)}.${d.slice(5,7)}.</th><td>${profil.modell==="tag"?formatZeit(vorgabe):"–"}</td><td>${formatZeit(arbeit)}</td></tr>`;
     });
     element("wochentage").innerHTML = zeilen.join("");
-    element("wochenSumme").textContent = "Soll " + formatZeit(soll) + " · Ist " + formatZeit(ist) +
+    if (profil.modell==="woche") soll = +profil.wochenziel;
+    const tagesplan = profil.modell==="tag";
+    element("wochenInfo").textContent = tagesplan ? "Nach Arbeitszeitmodell, ohne Monatsnachträge. Urlaub, Krankheit und Feiertage sind sollfrei." :
+        "Gebuchte Schichten von Montag bis Sonntag ohne Nachträge.";
+    element("wochenSumme").textContent = !tagesplan && profil.modell!=="woche" ? "Gebucht "+formatZeit(ist) : "Soll " + formatZeit(soll) + " · Ist " + formatZeit(ist) +
         " · Differenz " + formatZeit(ist-soll);
 }
 
@@ -179,7 +186,8 @@ function geld(daten) {
         summe += wert;
         return name+" · "+formatZeit(stunden[k])+" · "+euro(wert);
     });
-    ausgabe.textContent = "Wert positiver Überstunden: "+euro(Math.max(0,saldo)*profil.lohn)+"\n"+
+    ausgabe.textContent = (profil.modell==="frei" ? "Grundlohn: "+euro(summeZeit(daten)*profil.lohn) :
+        "Wert positiver Überstunden: "+euro(Math.max(0,saldo)*profil.lohn))+"\n"+
         zeilen.join("\n")+"\nZuschläge gesamt: "+euro(summe);
 }
 

@@ -25,7 +25,7 @@ function freiSpeichern() {
         if (eintraege.some(e => e.datum === datum && e.typ !== "nachtrag"))
             return alert(formatDatumDeutsch(datum) + " ist bereits belegt. Keine Tage gespeichert.");
         const frei = abwesenheit(datum, element("freiArt").value);
-        if (frei.typ === "ausgleich") {
+        if (frei.typ === "ausgleich" && ladeEinstellungen().modell==="tag") {
             frei.sollzeit = tagesSoll(datum);
             if (!frei.sollzeit) continue;
             frei.ueberstunden = -frei.sollzeit;
@@ -33,7 +33,7 @@ function freiSpeichern() {
         neu.push(frei);
     }
     if (!neu.length) return alert("Keine passenden Tage im Zeitraum.");
-    if (!confirm(neu.length + " Tage als " + abwesenheiten[neu[0].typ] + " speichern? Saldoänderung " + formatZeit(neu.reduce((s,e)=>s+e.ueberstunden,0)))) return;
+    if (!confirm(neu.length + " Tage als " + abwesenheiten[neu[0].typ] + " speichern?" + (ladeEinstellungen().modell==="tag" ? " Saldoänderung "+formatZeit(neu.reduce((s,e)=>s+e.ueberstunden,0)) : ""))) return;
     if (speichernInBrowser([...eintraege, ...neu])) {
         anzeigen();
         element("bis").value = "";
@@ -45,7 +45,8 @@ function statistik() {
     const jahr = element("jahrStat").value;
     dashboard();
     monatsvergleich(jahr);
-    const daten = eintraege.filter(e => e.datum.startsWith(jahr + "-"));
+    miniJahr(jahr,ladeEinstellungen());
+    const daten = zeitkonto().filter(e => e.datum.startsWith(jahr + "-"));
     wochenbericht();
     geld(daten);
     const summe = feld => formatZeit(daten.reduce((s,e) => s + (e[feld] || 0), 0));
@@ -68,6 +69,7 @@ const timerKey = "timebalance_timer";
 function tick() {
     const timer = JSON.parse(localStorage.getItem(timerKey));
     const sek = timer ? Math.max(0,Math.floor(((timer.ende || Date.now())-timer.start-pausenzeit(timer))/1000)) : 0;
+    schichtHinweis(timer,sek);
     prognose(timer,sek);
     element("laufzeit").textContent = [Math.floor(sek/3600), Math.floor(sek/60)%60, sek%60].map(zweistellig).join(":");
     element("stempel").textContent = !timer ? "Einstempeln" : timer.ende ? "Zeiten ins Formular übernehmen" : "Ausstempeln";

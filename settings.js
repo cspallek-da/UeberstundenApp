@@ -1,4 +1,4 @@
-const TIMEBALANCE_VERSION = "2.3";
+const TIMEBALANCE_VERSION = "2.4";
 
 function ladeEinstellungen() {
     const einstellungen = JSON.parse(localStorage.getItem("timebalance_einstellungen")) || {};
@@ -29,6 +29,8 @@ function speichereEinstellungen() {
         vorgesetzter: document.getElementById("einstellungVorgesetzter").value.trim()
     };
 
+    if (!vertragGueltig(einstellungen)) return alert("Bitte positive Stunden und eine gültige Monatsgrenze eingeben.");
+    if (einstellungen.beruf==="mini" && !(+einstellungen.lohn>0)) return alert("Bitte den Stundenlohn für den Minijob eingeben.");
     if (!planGueltig(einstellungen)) return alert("Bitte Pausenschwellen, Zuschläge und Uhrzeiten prüfen.");
     if (tageNamen.some((_,i)=>!element("tag"+i).checkValidity()))
         return alert("Bitte für jeden Wochentag 0 bis 24 Sollstunden eingeben.");
@@ -40,13 +42,15 @@ function speichereEinstellungen() {
         return alert("Einstellungen konnten nicht gespeichert werden.");
     }
     if (!element("kommen").value) element("datum").onchange();
-    statistik();
+    anzeigen();
+    tick();
     alert("Einstellungen wurden gespeichert.");
 }
 
 function fuelleEinstellungenFormular() {
     const einstellungen = ladeEinstellungen();
 
+    vertragsfelder();
     tageNamen.forEach((_,i)=>element("tag"+i).value = einstellungen["tag"+i]);
     for (const k of Object.keys(planStandard)) element(k).value = einstellungen[k];
     element("land").value = einstellungen.land;
@@ -298,7 +302,7 @@ function pdfAnsichtMitAuswahl() {
                 <th>Typ</th>
                 <th>Kommen</th>
                 <th>Gehen</th>
-                <th>Überstunden</th>
+                <th>${ladeEinstellungen().modell==="tag"?"Überstunden":"Stunden / Korrektur"}</th>
                 <th>Bemerkung</th>
             </tr>
     `;
@@ -306,7 +310,7 @@ function pdfAnsichtMitAuswahl() {
     gefiltert.forEach(e => {
         const wert = e.ueberstunden || 0;
         const klasse = wert >= 0 ? "plus" : "minus";
-        const typ = istFrei(e) ? abwesenheiten[e.typ] : e.typ === "nachtrag" ? "Nachtrag" : "Tag";
+        const typ = e.typ==="soll" ? "Soll" : istFrei(e) ? abwesenheiten[e.typ] : e.typ === "nachtrag" ? "Nachtrag" : "Tag";
 
         bericht += `
             <tr>

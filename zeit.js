@@ -47,7 +47,7 @@ function pruefeBackup(daten) {
             if (!Number.isFinite(e.ueberstunden)) throw new Error();
             if (istFrei(e)) {
                 if (e.typ === "ausgleich") {
-                    if (!(e.sollzeit > 0 && e.sollzeit <= 24) || e.ueberstunden !== -e.sollzeit ||
+                    if (!(e.sollzeit >= 0 && e.sollzeit <= 24) || e.ueberstunden !== -e.sollzeit ||
                         !Number.isFinite(e.sollzeit) || e.arbeitsstunden !== 0) throw new Error();
                     return {...abwesenheit(e.datum,e.typ), sollzeit:e.sollzeit, ueberstunden:e.ueberstunden};
                 }
