@@ -1,0 +1,102 @@
+:root {
+    color-scheme:light;
+    --paper:#f2f6f5; --surface:white; --ink:#142e31; --sub:#506968;
+    --line:#dae6e2; --accent:#106b56; --tint:#d9f6e8;
+}
+html[data-theme=dark] {
+    color-scheme:dark;
+    --paper:#101c20; --surface:#1c2b30; --ink:#f3faf7; --sub:#b1c7c6;
+    --line:#34484d; --accent:#7ce6bd; --tint:#19453e;
+}
+@media (prefers-color-scheme:dark) {
+    html[data-theme=system] {
+        color-scheme:dark;
+        --paper:#101c20; --surface:#1c2b30; --ink:#f3faf7; --sub:#b1c7c6;
+        --line:#34484d; --accent:#7ce6bd; --tint:#19453e;
+    }
+}
+* { box-sizing:border-box }
+html { background:var(--paper); scroll-padding:16px 0 115px }
+body { margin:auto; max-width:660px; padding:calc(16px + env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom)); color:var(--ink); font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; overflow-wrap:anywhere }
+h1,h2,h3,p { margin:0 0 14px }
+h1 { display:flex; align-items:center; gap:9px; font-size:19px; letter-spacing:-.6px; margin-bottom:22px }
+h1 small { margin-left:auto; padding:4px 11px; border-radius:20px; background:var(--tint); color:var(--accent); font-size:13px }
+h2 { font-size:21px; letter-spacing:-.6px }
+h3 { font-size:17px }
+small,#heute,.legende,label { font-size:14px; color:var(--sub) }
+#heute { margin:0; font-weight:500 }
+#gruss { font-size:28px; letter-spacing:-1px }
+.card,.eintrag,.hero { background:var(--surface); padding:19px; border-radius:21px; margin:0 0 14px; box-shadow:0 3px 14px #18352e08; border:1px solid var(--line) }
+.hero { position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(115deg,#103a3e,#0c6557); color:#dcfff1; padding:21px; border:none }
+.hero::before { content:""; position:absolute; width:275px; height:275px; top:-104px; right:-116px; border-radius:50%; background:repeating-radial-gradient(circle,#91edc342 0 1px,transparent 2px 13px); z-index:-1 }
+.hero span { font-size:15px; font-weight:500 }
+#saldo { display:block; font-size:clamp(30px,9vw,44px); font-weight:650; letter-spacing:-1.6px; color:white; margin:2px 0 14px }
+.paar { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; font-size:14px }
+.hero .paar { border-top:1px solid #ffffff3b; padding-top:12px }
+.paar b { display:block; font-size:19px; font-variant-numeric:tabular-nums }
+.kpis .card { padding:14px 16px; color:var(--sub) }
+.kpis b { font-size:26px; color:var(--ink) }
+.kpis b::after { content:" Tage"; font-size:13px; font-weight:500; color:var(--sub) }
+.stempelbox { text-align:center }
+#statusZeit { color:var(--sub); font-weight:600 }
+#laufzeit { display:block; font-size:40px; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:-1px }
+.aktionen,.theme-switcher { display:flex; gap:8px }
+button,input,select { width:100%; min-width:0; min-height:46px; border-radius:13px; font:inherit; padding:10px 12px }
+button { margin-top:12px; background:#126c56; color:white; font-weight:600; border:0; cursor:pointer }
+button:active { opacity:.76 }
+#stempel { min-height:54px; font-size:18px }
+#pausieren,.leise,.theme-btn,.nav-btn { background:var(--paper); color:var(--accent) }
+#verwerfen { font-size:14px; min-height:36px }
+.theme-active { outline:2px solid var(--accent) }
+.link { display:flex; justify-content:space-between; color:var(--ink) }
+.link span { color:var(--accent) }
+input,select { background:var(--paper); color:var(--ink); border:1px solid var(--line); margin:5px 0 10px }
+input[type=checkbox] { width:20px; min-height:20px; vertical-align:middle; accent-color:var(--accent) }
+label { display:block; margin-top:6px; font-weight:500 }
+summary { font-weight:650; padding:5px 0; cursor:pointer }
+details[open] summary { margin-bottom:12px }
+#woche { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px }
+#hilfeBox,#freiStatus { display:block; margin-top:15px }
+.tab-content:not(.active),[hidden] { display:none!important }
+.tabs { display:flex; position:fixed; bottom:0; left:50%; transform:translateX(-50%); background:var(--surface); width:min(100%,660px); z-index:5; border-top:1px solid var(--line); padding:8px 3px calc(8px + env(safe-area-inset-bottom)); box-shadow:0 -4px 23px #132f3108 }
+.tab-btn { margin:0; padding:2px; background:none; color:var(--sub); font-size:12px; font-weight:500 }
+.tab-btn svg { display:block; margin:0 auto 4px; width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round }
+.tab-btn.active { color:var(--accent); font-weight:700; background:var(--tint) }
+#nav-eintrag svg { background:#126c56; color:white; border-radius:50%; padding:6px; width:38px; height:38px; margin-top:-14px }
+.kalender-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px }
+.kalender-header h2 { margin:0; font-size:18px }
+.nav-btn { width:42px; margin:0; padding:0; font-size:24px }
+#kalender-tab .card { padding:12px }
+.kalender-wochentage,.kalender-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; font-size:13px }
+.wochentag { color:var(--sub); padding:6px 0 }
+.kalender-tag { min-height:56px; padding:5px 1px; border-radius:10px; background:var(--paper); cursor:pointer }
+.tag-nummer,.tag-wert { display:block; font-weight:600 }
+.tag-wert { font-size:11px; margin-top:3px }
+.kalender-tag.plus,.kalender-tag.urlaub { background:#cbf6e3; color:#104c39 }
+.kalender-tag.minus,.kalender-tag.krank { background:#ffe0dc; color:#862741 }
+.kalender-tag.ausgleich,.kalender-tag.nachtrag { background:#dfe7ff; color:#243c83 }
+.kalender-tag.feiertag { box-shadow:inset 0 -4px #e6a32e }
+.kalender-tag.heute,.kalender-tag.ausgewaehlt { outline:2px solid var(--accent) }
+.kalender-tag.leer { background:transparent; cursor:auto }
+.legende { margin:15px 0 0 }
+.kalender-details-modal { position:fixed; inset:0; background:#001b2466; z-index:8; overflow:auto; padding:7vh 14px }
+.kalender-details-content { background:var(--surface); padding:20px; border-radius:18px; max-width:550px; margin:auto }
+.eintrag .minus { color:#ce5260 }
+.eintrag .plus,a { color:var(--accent) }
+#delta { background:var(--tint); padding:12px; border-radius:14px }
+#diagramm > div { display:grid; grid-template-columns:3em 1fr 6em; gap:6px; align-items:center; padding:6px 0; font-size:14px }
+#diagramm i { position:relative; background:#8882; height:12px; border-radius:6px; overflow:hidden }
+#diagramm i::after { content:""; position:absolute; left:50%; height:100%; border-left:1px solid #888 }
+#diagramm b { position:absolute; height:100%; background:#138974 }
+#diagramm span:last-child { text-align:right }
+
+#prognose, #geld, #wochenSumme { background:var(--tint); padding:14px; border-radius:14px; margin:12px 0; white-space:pre-line; line-height:1.75 }
+#prognose small, #prognose b { display:block }
+progress { width:100%; accent-color:var(--accent); height:10px }
+table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; font-variant-numeric:tabular-nums }
+th,td { text-align:right; padding:9px 0; border-bottom:1px solid var(--line) }
+th:first-child { text-align:left }
+#einstellungen-tab details { border-top:1px solid var(--line); padding:9px 0 }
+.paar label { min-width:0 }
+.paar input { padding:8px 4px }
+#treffer { color:var(--sub); font-size:14px }
