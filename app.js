@@ -101,7 +101,12 @@ function speichern(kalender = false) {
         tick();
     }
     if (kalender) renderKalender();
-    else formularLeeren();
+    else {
+        formularLeeren();
+        element("datum").onchange();
+        element("pause").value = 30;
+        wechsel("home");
+    }
     anzeigen();
 }
 
@@ -188,7 +193,7 @@ function bearbeiten(index) {
     bearbeitungsIndex = index;
     document.getElementById("speichernButton").textContent = "Änderung speichern";
 
-    switchTab("eintrag-tab", document.querySelectorAll(".tab-btn")[0]);
+    wechsel("eintrag");
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -299,6 +304,7 @@ function renderKalender() {
         }
 
         const frei = eintraegeProTag[datum]?.find(item => istFrei(item.eintrag));
+        if (frei) className += " " + frei.eintrag.typ;
         if (frei && eintraegeProTag[datum].length === 1) wert = abwesenheiten[frei.eintrag.typ].slice(0,1);
         if (feste[datum]) {
             className += " feiertag";

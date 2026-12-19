@@ -1,9 +1,10 @@
-const TIMEBALANCE_VERSION = "2.1";
+const TIMEBALANCE_VERSION = "2.2";
 
 function ladeEinstellungen() {
     const einstellungen = JSON.parse(localStorage.getItem("timebalance_einstellungen")) || {};
 
     return {
+        ...Object.fromEntries(standardWoche.map((wert,i) => ["tag"+i, einstellungen["tag"+i] ?? wert])),
         land: einstellungen.land || "",
         anspruch: einstellungen.anspruch || "",
         name: einstellungen.name || "",
@@ -16,6 +17,7 @@ function ladeEinstellungen() {
 
 function speichereEinstellungen() {
     const einstellungen = {
+        ...Object.fromEntries(tageNamen.map((_,i) => ["tag"+i, String(element("tag"+i).valueAsNumber)])),
         land: element("land").value,
         anspruch: element("anspruch").value,
         name: document.getElementById("einstellungName").value.trim(),
@@ -25,6 +27,8 @@ function speichereEinstellungen() {
         vorgesetzter: document.getElementById("einstellungVorgesetzter").value.trim()
     };
 
+    if (tageNamen.some((_,i)=>!element("tag"+i).checkValidity()))
+        return alert("Bitte für jeden Wochentag 0 bis 24 Sollstunden eingeben.");
     if (!element("anspruch").checkValidity()) return alert("Bitte ganze, nicht negative Urlaubstage eingeben.");
     try {
         sicherungErstellen();
@@ -32,6 +36,7 @@ function speichereEinstellungen() {
     } catch {
         return alert("Einstellungen konnten nicht gespeichert werden.");
     }
+    if (!element("kommen").value) element("datum").onchange();
     statistik();
     alert("Einstellungen wurden gespeichert.");
 }
@@ -39,6 +44,7 @@ function speichereEinstellungen() {
 function fuelleEinstellungenFormular() {
     const einstellungen = ladeEinstellungen();
 
+    tageNamen.forEach((_,i)=>element("tag"+i).value = einstellungen["tag"+i]);
     element("land").value = einstellungen.land;
     element("anspruch").value = einstellungen.anspruch;
     const name = document.getElementById("einstellungName");
@@ -188,6 +194,7 @@ function importieren(event) {
             }
             fuelleEinstellungenFormular();
             formularLeeren();
+            element("datum").onchange();
             anzeigen();
 
             document.getElementById("importDatei").value = "";

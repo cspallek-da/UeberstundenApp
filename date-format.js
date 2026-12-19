@@ -59,7 +59,7 @@ function anzeigen() {
         const klasse = wert >= 0 ? "plus" : "minus";
 
         if (istFrei(eintrag)) {
-            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}</strong>
+            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</strong>
                 <button onclick="loeschen(${index})">Löschen</button>`;
         } else if (eintrag.typ === "nachtrag") {
             div.innerHTML = `
@@ -152,7 +152,7 @@ function zeigeDetailsTag(datum, gruppe) {
 }
 
 function detailHtml({ eintrag, index }) {
-    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}</p>
+    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</p>
         <button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
     let html = `<div style="margin: 15px 0;">`;
 
@@ -216,6 +216,7 @@ function zeigeQuickAddForm(datum) {
     `;
 
     detailsContent.innerHTML = html;
+    element("quickSollzeit").value = vorschlag(datum);
     detailsDiv.style.display = "block";
 }
 
