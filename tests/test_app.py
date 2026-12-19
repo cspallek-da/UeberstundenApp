@@ -324,6 +324,43 @@ class TimeBalance(unittest.TestCase):
         p.evaluate("tick()")
         self.assertIn("6 Stunden",p.inner_text("#schichtHinweis"))
 
+    def test_pdf(self):
+        p = self.page
+        self.save()
+        p.evaluate("""() => {
+            window.print = () => window.printed=true;
+            eintraege[0].bemerkung='Frühstück & Küche';
+            anzeigen();
+        }""")
+        p.click("#nav-einstellungen")
+        p.click("#backupLink")
+        p.click('[onclick="pdfAnsichtMitAuswahl()"]')
+        p.wait_for_selector("#download",timeout=15000)
+        self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        p.click("#drucken")
+        self.assertTrue(p.evaluate("window.printed"))
+        with p.expect_download() as save:
+            p.click("#download")
+        self.assertTrue(save.value.path().read_bytes().startswith(b"%PDF-"))
+        p.click("#zurueck")
+        self.assertTrue(p.is_visible("#backup-tab"))
+
+    def test_pdf_standalone(self):
+        p = self.page
+        self.save()
+        p.evaluate("""() => {
+            Object.defineProperty(navigator,'standalone',{value:true});
+            navigator.canShare = ({files})=>files[0].type==='application/pdf';
+            navigator.share = async ({files})=>window.shared=files[0].size;
+        }""")
+        p.context.set_offline(True)
+        p.click("#nav-einstellungen")
+        p.click("#backupLink")
+        p.click('[onclick="pdfAnsichtMitAuswahl()"]')
+        p.wait_for_selector("#teilen",timeout=15000)
+        p.click("#drucken")
+        self.assertGreater(p.evaluate("window.shared"),1000)
+
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:
             self.save(pause=pause)
