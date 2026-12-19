@@ -128,6 +128,83 @@ class TimeBalance(unittest.TestCase):
         p.locator(".tab-btn").nth(1).click()
         self.assertIn("0h 0min", p.inner_text("#kalender"))
 
+    def test_forecast(self):
+        p = self.page
+        p.clock.set_fixed_time("2026-03-02T08:00:00")
+        p.click("#nav-einstellungen")
+        p.get_by_text("Arbeitszeitmodell", exact=True).click()
+        p.fill("#tag0", "8")
+        p.click("#regeln summary")
+        p.select_option("#automatik", "1")
+        p.get_by_text("Einstellungen speichern", exact=True).click()
+        p.click("#nav-home")
+        p.click("#stempel")
+        self.assertIn("16:30", p.inner_text("#feierabend"))
+        p.clock.set_fixed_time("2026-03-02T12:00:00")
+        p.click("#pausieren")
+        p.clock.set_fixed_time("2026-03-02T12:20:00")
+        p.click("#pausieren")
+        self.assertIn("16:30", p.inner_text("#feierabend"))
+        p.clock.set_fixed_time("2026-03-02T16:30:00")
+        p.click("#stempel")
+        self.assertEqual(p.input_value("#pause"), "30")
+        p.fill("#pause", "20")
+        p.click("#speichernButton")
+        self.assertEqual(p.inner_text("#saldo"), "0h 10min")
+        self.assertEqual(p.evaluate("[360,361,540,541].map(m=>mindestpause(m,ladeEinstellungen()))"),
+                         [0,30,30,45])
+
+    def test_week_and_search(self):
+        p = self.page
+        p.click("#nav-eintrag")
+        p.fill("#bemerkung", "Teamrunde")
+        self.save()
+        self.save("22:00", "06:00")
+        p.click("#nav-eintrag")
+        p.fill("#suche", "team")
+        self.assertEqual(p.locator("#liste .eintrag:visible").count(), 1)
+        p.fill("#sucheVon", "2026-03-02")
+        self.assertEqual(p.locator("#liste .eintrag:visible").count(), 0)
+        p.click("#nav-stat")
+        p.fill("#wochenDatum", "2026-03-01")
+        self.assertIn("Soll 30h 0min · Ist 16h 0min", p.inner_text("#wochenSumme"))
+        p.fill("#wochenDatum", "2026-04-03")
+        self.assertIn("Soll 24h 0min", p.inner_text("#wochenSumme"))
+
+    def test_rates(self):
+        p = self.page
+        p.click("#nav-einstellungen")
+        p.click("#saetze summary")
+        p.fill("#lohn", "20")
+        p.get_by_text("Einstellungen speichern", exact=True).click()
+        self.save()
+        p.click("#nav-stat")
+        p.fill("#jahrStat", "2026")
+        self.assertIn("10,00", p.text_content("#geld"))
+        self.assertIn("85,00", p.text_content("#geld"))
+        values = p.evaluate("""zuschlaege([berechneTag({datum:"2026-04-05",kommen:"22:00",
+            gehen:"06:00",pause:60,sollzeit:8})],ladeEinstellungen())""")
+        self.assertEqual(values, dict(nacht=7, sonntag=1.75, feiertag=5.25))
+
+    def test_holiday_and_reminders(self):
+        p = self.page
+        p.clock.set_fixed_time("2026-05-01T10:00:00")
+        p.evaluate("aktuellerKalenderMonat=new Date(2026,4,1)")
+        p.click("#nav-kalender")
+        p.locator("#bruecken button").first.click()
+        self.assertEqual(p.input_value("#von"), "2026-05-15")
+        p.get_by_text("Abwesenheit speichern", exact=True).click()
+        p.click("#nav-einstellungen")
+        p.click("#alarme summary")
+        with p.expect_download() as download:
+            p.get_by_text("Kalenderdatei laden (.ics)", exact=True).click()
+        data = download.value.path().read_text()
+        self.assertIn("DTSTART:20260504T080000", data)
+        self.assertIn("DTSTART:20260504T163000", data)
+        for day in ("01","02","14","15"):
+            self.assertNotIn("DTSTART:202605"+day, data)
+        self.assertEqual(data.count("BEGIN:VEVENT"), data.count("BEGIN:VALARM"))
+
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:
             self.save(pause=pause)

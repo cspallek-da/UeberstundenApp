@@ -19,7 +19,7 @@
 </head>
 <body>
 
-    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.2</small></h1>
+    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.3</small></h1>
     <nav class="tabs" aria-label="Hauptmenü">
         <button id="nav-home" class="tab-btn active" onclick="wechsel('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Home</button>
         <button id="nav-kalender" class="tab-btn" onclick="wechsel('kalender')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M8 16H10"/></svg>Kalender</button>
@@ -43,6 +43,10 @@
             <span id="statusZeit">Stempeluhr</span>
             <output id="laufzeit">00:00:00</output>
             <small id="pausenstand"></small>
+            <div id="prognose" hidden>
+                <progress id="fortschritt" max="1" aria-label="Anteil des offenen Tagessolls"></progress>
+                <b id="feierabend"></b><small id="geplant"></small>
+            </div>
             <div class="aktionen">
                 <button id="pausieren" hidden onclick="pauseWechsel()">Pause</button>
                 <button id="stempel" onclick="stempeln()">Einstempeln</button>
@@ -82,7 +86,7 @@
                 <select id="freiArt" aria-label="Abwesenheit"><option value="urlaub">Urlaub</option><option value="krank">Krankheit</option><option value="ausgleich">Freizeitausgleich</option></select>
                 <label for="von">Von</label><input id="von" type="date">
                 <label for="bis">Bis einschließlich (optional)</label><input id="bis" type="date">
-                <label><input type="checkbox" id="werktage" checked> Nur Montag bis Freitag ohne Feiertage</label>
+                <label><input type="checkbox" id="werktage" checked> Nur geplante Arbeitstage ohne Feiertage</label>
                 <p>Freizeitausgleich zieht das jeweilige Tagessoll ab. Urlaub und Krankheit sind saldoneutral. Bundesland in den Einstellungen wählen.</p>
                 <button onclick="freiSpeichern()">Abwesenheit speichern</button>
                 <output id="freiStatus"></output>
@@ -107,14 +111,36 @@
         </div>
 
         <h2>Einträge</h2>
+        <section class="card" id="filter">
+            <label for="suche">Datum, Bemerkung oder Abwesenheit</label>
+            <input id="suche" type="search" placeholder="z. B. Urlaub oder 03.04.2026">
+            <div class="paar"><label>Von<input type="date" id="sucheVon"></label><label>Bis<input type="date" id="sucheBis"></label></div>
+            <output id="treffer"></output>
+            <button class="leise" onclick="for(const f of element('filter').querySelectorAll('input')) f.value='';filtern()">Filter löschen</button>
+        </section>
         <div id="liste"></div>
     </div>
 
     <div id="stat-tab" class="tab-content">
         <section class="card">
+            <h2>Wochenübersicht</h2>
+            <label>Tag der Woche<input id="wochenDatum" type="date" onchange="wochenbericht()"></label>
+            <div class="paar">
+                <button class="leise" onclick="wocheVerschieben(-7)">← Zurück</button>
+                <button class="leise" onclick="wocheVerschieben(7)">Weiter →</button>
+            </div>
+            <table><thead><tr><th>Tag</th><th>Soll</th><th>Ist</th></tr></thead><tbody id="wochentage"></tbody></table>
+            <p id="wochenSumme"></p>
+            <small>Ganze Woche nach Arbeitszeitmodell. Urlaub, Krankheit und Feiertage sind sollfrei. Nur gebuchte Arbeitszeiten, ohne Monatsnachträge.</small>
+        </section>
+        <section class="card">
             <h2>Jahresstatistik &amp; Resturlaub</h2>
             <label for="jahrStat">Jahr</label><input id="jahrStat" type="number" min="1900" max="9999">
             <p id="bilanz"></p>
+            <details><summary>Überstundenwert &amp; Zuschläge im Jahr</summary>
+                <p id="geld"></p>
+                <small>Bruttoschätzung mit aktuellen Sätzen. Zeiträume können sich überschneiden, Zuschläge werden addiert. Pausen werden anteilig verteilt. Schichten zählen zum Startjahr. Keine Lohnabrechnung.</small>
+            </details>
             <label for="vergleich">Monat vergleichen</label>
             <select id="vergleich" onchange="statistik()"></select>
             <p id="delta"></p>
@@ -146,6 +172,7 @@
         </div>
 
         <p id="festListe"></p>
+        <section class="card"><h2>Brückentage</h2><div id="bruecken"></div></section>
         <div id="kalenderDetails" class="kalender-details-modal" style="display:none;">
             <div class="kalender-details-content">
                 <h3>Details für <span id="selectedDate"></span></h3>
@@ -167,8 +194,35 @@
             <details><summary>Arbeitszeitmodell</summary>
             <p>Sollstunden pro Wochentag. Bei weiteren Schichten am selben Tag wird 0 vorgeschlagen. Vorhandene Buchungen bleiben unverändert.</p>
             <div id="woche"></div></details>
+            <details id="regeln"><summary>Pausenautomatik</summary>
+                <label>Vorschläge<select id="automatik"><option value="0">Aus</option><option value="1">Ein</option></select></label>
+                <small>Je Schicht nach Anwesenheitsdauer. Die längere Pause zählt. Gestempelte Pausen werden angerechnet. Vor dem Speichern korrigierbar.</small>
+                <div class="paar">
+                    <label>Über Stunden<input id="grenze1" type="number" step="0.01"></label>
+                    <label>Pause (min)<input id="minimum1" type="number"></label>
+                    <label>Über Stunden<input id="grenze2" type="number" step="0.01"></label>
+                    <label>Pause (min)<input id="minimum2" type="number"></label>
+                </div>
+            </details>
+            <details id="saetze"><summary>Stundenlohn &amp; Zuschläge</summary>
+                <label>Brutto pro Stunde (€)<input id="lohn" type="number" step="0.01" placeholder="Optional"></label>
+                <small>Beispielsätze in Prozent. Passe sie an deinen Vertrag an. Lohn und Sätze sind Teil des Backups.</small>
+                <div class="paar">
+                    <label>Nacht von<input type="time" id="nachtVon"></label>
+                    <label>bis<input type="time" id="nachtBis"></label>
+                    <label>Nacht (%)<input type="number" id="nacht" step="0.01"></label>
+                    <label>Sonntag (%)<input type="number" id="sonntag" step="0.01"></label>
+                    <label>Feiertag (%)<input type="number" id="feiertag" step="0.01"></label>
+                </div>
+            </details>
+            <details id="alarme"><summary>Erinnerungen</summary>
+                <div class="paar"><label>Einstempeln<input type="time" id="erinnerungVon"></label>
+                <label>Ausstempeln<input type="time" id="erinnerungBis"></label></div>
+                <small>Speichere zuerst dein Arbeitszeitmodell und Bundesland. Importiere die Datei in deinen Kalender und aktiviere Mitteilungen. Die Termine für 30 Tage berücksichtigen bereits gebuchte Abwesenheiten. Spätere Änderungen werden nicht synchronisiert. Doppelte Importe vermeiden.</small>
+                <button class="leise" onclick="erinnerungen()">Kalenderdatei laden (.ics)</button>
+            </details>
             <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
-            <p><b>Version:</b> <span id="appVersion">2.2</span></p>
+            <p><b>Version:</b> <span id="appVersion">2.3</span></p>
 
             <label>Name</label>
             <input type="text" id="einstellungName" placeholder="Vorname Nachname">
@@ -208,7 +262,7 @@
         <h2>TimeBalance – Hilfe / Anleitung</h2>
 
         <h3>Stempeluhr und Kalender</h3>
-        <p>Die Stempeluhr zeigt die Nettozeit. Ohne erfasste Pause werden null Minuten vorgeschlagen. Beim Ausstempeln werden erfasste Pausen auf ganze Minuten gerundet. Nach dem Ausstempeln die Zeiten prüfen und speichern. Die Berechnung verwendet Ortszeiten auf die Minute genau.</p>
+        <p>Die Stempeluhr zeigt die Nettozeit. Bei aktiver Pausenautomatik gilt mindestens die eingestellte Pause. Beim Ausstempeln werden erfasste Pausen auf ganze Minuten gerundet. Nach dem Ausstempeln die Zeiten prüfen und speichern. Die Berechnung verwendet Ortszeiten auf die Minute genau.</p>
         <p>U steht für Urlaub, K für Krankheit und F für Freizeitausgleich. Unter „Optionen“ legst du im Arbeitszeitmodell die Sollstunden je Wochentag fest. Freizeitausgleich zieht diese Stunden für den ganzen Tag ab. Tage mit null Sollstunden werden übersprungen. Feiertage sind gelb markiert. Wähle dein Bundesland vor der ersten Buchung. Lösche einzelne Abwesenheitstage über den Kalender. Die Jahresstatistik zählt auch geplanten Urlaub.</p>
         <p>Berichte und Backups enthalten auch Krankheitstage. Prüfe vor dem Teilen, wer diese Daten sehen darf.</p>
         <h3>1. Tages-Eintrag</h3>
@@ -314,6 +368,7 @@
 
     <script src="zeit.js"></script>
     <script src="feiertage.js"></script>
+    <script src="plan.js"></script>
     <script src="dashboard.js"></script>
     <script src="extras.js"></script>
     <script src="app.js"></script>

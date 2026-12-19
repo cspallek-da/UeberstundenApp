@@ -103,6 +103,7 @@ function anzeigen() {
         monatsuebersicht.appendChild(div);
     });
 
+    filtern();
     saldoAnzeige.textContent = formatZeit(saldo);
     statistik();
 }
@@ -217,6 +218,9 @@ function zeigeQuickAddForm(datum) {
 
     detailsContent.innerHTML = html;
     element("quickSollzeit").value = vorschlag(datum);
+    element("quickPause").oninput = ()=>element("quickPause").dataset.manuell="1";
+    for (const id of ["quickKommen","quickGehen"]) element(id).onchange = ()=>pausenVorschlag(true);
+    detailsContent.insertAdjacentHTML("beforeend",`<button class="leise" onclick="urlaubPlanen('${datum}')">Urlaub ab diesem Tag planen</button>`);
     detailsDiv.style.display = "block";
 }
 

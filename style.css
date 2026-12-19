@@ -89,3 +89,14 @@ details[open] summary { margin-bottom:12px }
 #diagramm i::after { content:""; position:absolute; left:50%; height:100%; border-left:1px solid #888 }
 #diagramm b { position:absolute; height:100%; background:#138974 }
 #diagramm span:last-child { text-align:right }
+
+#prognose, #geld, #wochenSumme { background:var(--tint); padding:14px; border-radius:14px; margin:12px 0; white-space:pre-line; line-height:1.75 }
+#prognose small, #prognose b { display:block }
+progress { width:100%; accent-color:var(--accent); height:10px }
+table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; font-variant-numeric:tabular-nums }
+th,td { text-align:right; padding:9px 0; border-bottom:1px solid var(--line) }
+th:first-child { text-align:left }
+#einstellungen-tab details { border-top:1px solid var(--line); padding:9px 0 }
+.paar label { min-width:0 }
+.paar input { padding:8px 4px }
+#treffer { color:var(--sub); font-size:14px }

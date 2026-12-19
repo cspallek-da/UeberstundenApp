@@ -168,6 +168,7 @@ function speichernInBrowser(neu, sichern = true) {
 }
 
 function formularLeeren() {
+    delete element("pause").dataset.manuell;
     bearbeitungsIndex = null;
     document.getElementById("speichernButton").textContent = "Speichern";
     document.getElementById("kommen").value = "";
@@ -190,6 +191,7 @@ function bearbeiten(index) {
     document.getElementById("sollzeit").value = eintrag.sollzeit;
     document.getElementById("bemerkung").value = eintrag.bemerkung || "";
 
+    element("pause").dataset.manuell = "1";
     bearbeitungsIndex = index;
     document.getElementById("speichernButton").textContent = "Änderung speichern";
 
@@ -226,6 +228,7 @@ function renderKalender() {
     const prefix = jahr + "-" + zweistellig(monat+1);
     element("festListe").textContent = Object.keys(feste).filter(d => d.startsWith(prefix)).sort()
         .map(d => d.slice(-2) + ". " + feste[d]).join(" · ");
+    urlaubsplan(jahr,monat);
     const eintraegeProTag = {};
 
     eintraege.forEach((eintrag, index) => {

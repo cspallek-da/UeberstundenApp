@@ -1,10 +1,11 @@
-const TIMEBALANCE_VERSION = "2.2";
+const TIMEBALANCE_VERSION = "2.3";
 
 function ladeEinstellungen() {
     const einstellungen = JSON.parse(localStorage.getItem("timebalance_einstellungen")) || {};
 
     return {
         ...Object.fromEntries(standardWoche.map((wert,i) => ["tag"+i, einstellungen["tag"+i] ?? wert])),
+        ...planWerte(einstellungen),
         land: einstellungen.land || "",
         anspruch: einstellungen.anspruch || "",
         name: einstellungen.name || "",
@@ -18,6 +19,7 @@ function ladeEinstellungen() {
 function speichereEinstellungen() {
     const einstellungen = {
         ...Object.fromEntries(tageNamen.map((_,i) => ["tag"+i, String(element("tag"+i).valueAsNumber)])),
+        ...formularPlan(),
         land: element("land").value,
         anspruch: element("anspruch").value,
         name: document.getElementById("einstellungName").value.trim(),
@@ -27,6 +29,7 @@ function speichereEinstellungen() {
         vorgesetzter: document.getElementById("einstellungVorgesetzter").value.trim()
     };
 
+    if (!planGueltig(einstellungen)) return alert("Bitte Pausenschwellen, Zuschläge und Uhrzeiten prüfen.");
     if (tageNamen.some((_,i)=>!element("tag"+i).checkValidity()))
         return alert("Bitte für jeden Wochentag 0 bis 24 Sollstunden eingeben.");
     if (!element("anspruch").checkValidity()) return alert("Bitte ganze, nicht negative Urlaubstage eingeben.");
@@ -45,6 +48,7 @@ function fuelleEinstellungenFormular() {
     const einstellungen = ladeEinstellungen();
 
     tageNamen.forEach((_,i)=>element("tag"+i).value = einstellungen["tag"+i]);
+    for (const k of Object.keys(planStandard)) element(k).value = einstellungen[k];
     element("land").value = einstellungen.land;
     element("anspruch").value = einstellungen.anspruch;
     const name = document.getElementById("einstellungName");
