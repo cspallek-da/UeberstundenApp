@@ -396,7 +396,7 @@ class TimeBalance(unittest.TestCase):
         if shutil.which("pdftotext"):
             import subprocess
             pdf = subprocess.check_output(["pdftotext",save.value.path(),"-"],text=True)
-            for value in ["35h 29min","20h 0min","55h 29min","43h 15min","+12h 14min"]:
+            for value in ["Gesamtüberstunden im Zeitraum","35h 29min","20h 0min","55h 29min","43h 15min","+12h 14min"]:
                 self.assertIn(value," ".join(pdf.split()))
 
     def test_paid_rules(self):
