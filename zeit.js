@@ -35,13 +35,14 @@ function pruefeBackup(daten) {
         Object.values(profil).some(wert => typeof wert !== "string"))) {
         throw new Error("Ungültige Einstellungen.");
     }
+    if (profil) pruefeVertragszeit(profil);
     if (profil) pruefeLohnDaten(profil);
     if (profil && !planGueltig(planWerte(profil))) throw new Error("Ungültige Regeln.");
     if (profil && tageNamen.some((_,i) => {
         const wert = profil["tag"+i];
         return wert !== undefined && (!/^\d+(\.\d{1,2})?$/.test(wert) || Number(wert)>24);
     })) throw new Error("Ungültiges Arbeitszeitmodell.");
-    return daten.eintraege.map((e, index) => {
+    const geprueft = daten.eintraege.map((e, index) => {
         try {
             pruefeDatum(e.datum);
             if (e.bemerkung !== undefined && typeof e.bemerkung !== "string") throw new Error();
@@ -54,6 +55,11 @@ function pruefeBackup(daten) {
                 }
                 if (e.ueberstunden !== 0 || e.arbeitsstunden !== 0) throw new Error();
                 return abwesenheit(e.datum, e.typ);
+            }
+            if (e.typ==="monatsist" && e.datum.endsWith("-01")) {
+                const min=inMinuten(e.arbeitsstunden);
+                if (e.ueberstunden!==e.arbeitsstunden || Math.abs(min/60-e.arbeitsstunden)>1e-8) throw new Error();
+                return istSumme(e.datum.slice(0,7),min,e.bemerkung);
             }
             if (e.typ === "nachtrag" && e.datum.endsWith("-01")) {
                 return { typ: e.typ, datum: e.datum, bemerkung: e.bemerkung || "",
@@ -70,4 +76,6 @@ function pruefeBackup(daten) {
             throw new Error("Ungültiger Backup-Eintrag Nr. " + (index + 1));
         }
     });
+    pruefeMonatswerte(geprueft);
+    return geprueft;
 }

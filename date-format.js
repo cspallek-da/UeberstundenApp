@@ -27,6 +27,7 @@ function formatMonatDeutsch(monat) {
 }
 
 function anzeigen() {
+    urlaubVorschau();
     const liste = document.getElementById("liste");
     const saldoAnzeige = document.getElementById("saldo");
     const monatsuebersicht = document.getElementById("monatsuebersicht");
@@ -40,11 +41,13 @@ function anzeigen() {
 
     let saldo = 0;
     let monate = {};
+    const gruppen = {};
 
     const flexibel = ladeEinstellungen().modell!=="tag";
     const konto = zeitkonto();
     for (const e of konto) {
         const monat = e.datum.slice(0,7);
+        (gruppen[monat] ??= []).push(e);
         saldo += e.ueberstunden;
         monate[monat] = (monate[monat] || 0) + e.ueberstunden;
     }
@@ -56,11 +59,11 @@ function anzeigen() {
         const klasse = wert >= 0 ? "plus" : "minus";
 
         if (istFrei(eintrag)) {
-            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</strong>
-                <button onclick="loeschen(${index})">Löschen</button>`;
-        } else if (eintrag.typ === "nachtrag") {
+            div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}${konto[index].bezahlt?" · bezahlt "+formatZeit(konto[index].bezahlt):""}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</strong>
+                ${urlaubButton(eintrag,index)}<button onclick="loeschen(${index})">Löschen</button>`;
+        } else if (monatseintrag(eintrag)) {
             div.innerHTML = `
-                <strong>${formatMonatDeutsch(eintrag.datum.substring(0, 7))} - Monats-Nachtrag</strong><br>
+                <strong>${formatMonatDeutsch(eintrag.datum.substring(0, 7))} - ${eintrag.typ==="monatsist"?"Geleistete Arbeitszeit":"Monats-Nachtrag"}</strong><br>
                 <span class="${klasse}">${formatZeit(wert)}</span><br>
                 ${htmlEscapen(String(eintrag.bemerkung || ""))}
                 <br><br>
@@ -94,7 +97,7 @@ function anzeigen() {
 
         div.innerHTML = `
             <strong>${formatMonatDeutsch(monat)}</strong><br>
-            <span class="${klasse}">${formatZeit(wert)}</span>
+            ${flexibelSoll(ladeEinstellungen()) ? monatsZeilen(gruppen[monat],klasse) : `<span class="${klasse}">${formatZeit(wert)}</span>`}
         `;
 
         monatsuebersicht.appendChild(div);
@@ -150,11 +153,12 @@ function zeigeDetailsTag(datum, gruppe) {
 }
 
 function detailHtml({ eintrag, index }) {
-    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</p>
-        <button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
+    const konto = zeitkonto();
+    if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}${konto[index].bezahlt?" · bezahlt "+formatZeit(konto[index].bezahlt):""}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</p>
+        ${urlaubButton(eintrag,index)}<button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
     let html = `<div style="margin: 15px 0;">`;
 
-    if (eintrag.typ === "nachtrag") {
+    if (monatseintrag(eintrag)) {
         html += `
             <p><strong>Typ:</strong> Monats-Nachtrag</p>
             <p><strong>Überstunden:</strong> <span class="${eintrag.ueberstunden >= 0 ? 'plus' : 'minus'}">${formatZeit(eintrag.ueberstunden)}</span></p>
@@ -226,3 +230,17 @@ function zeigeQuickAddForm(datum) {
 }
 
 document.addEventListener("DOMContentLoaded", anzeigen);
+
+function monatsZeilen(daten,klasse) {
+    const b=bilanzWerte(daten);
+    const zeilen=[["Sollstunden",b.soll],["Gearbeitet",b.arbeit],["Bezahlt abwesend",b.abwesend]];
+    for (const [titel,min] of [["davon Urlaub",b.urlaub],["davon Krankheit",b.krank],["davon Feiertage",b.feiertag]]) {
+        if (min) zeilen.push([titel,min]);
+    }
+    const text=zeilen.map(([titel,min])=>titel+" · "+formatZeit(min/60));
+    if (b.ausgleich) text.push("Freizeitausgleich · "+b.ausgleich+" Tage");
+    text.push("Anrechenbar · "+formatZeit(b.vergütet/60));
+    if (b.korrektur) text.push("Korrektur · "+formatZeit(b.korrektur/60));
+    text.push(`<strong class="${klasse}">Monatssaldo · ${b.saldo>0?"+":""}${formatZeit(b.saldo/60)}</strong>`);
+    return text.join("<br>");
+}

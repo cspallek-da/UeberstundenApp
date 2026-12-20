@@ -31,20 +31,28 @@ function berichtDaten(auswahl) {
     const person = Object.entries({name:"Name", firma:"Firma", abteilung:"Abteilung",
         personalnummer:"Personalnummer", vorgesetzter:"Vorgesetzter"})
         .filter(([key])=>profil[key]).map(([key,label])=>label+": "+profil[key]);
+    const flexibel = flexibelSoll(profil);
+    if (flexibel) {
+        person.push(arbeitsmodelle[profil.modell]+" "+formatZeit(vertragssoll(profil)));
+        if (profil.beginn) person.push("Beschäftigungsbeginn "+formatDatumDeutsch(profil.beginn));
+        if (profil.ende) person.push("Beschäftigungsende "+formatDatumDeutsch(profil.ende));
+        if (profil.tageswert) person.push("Je bezahltem Abwesenheitstag "+formatZeit(+profil.tageswert));
+    }
     const monate = new Map();
     let saldo = 0;
     const spalten = ["Datum","Typ","Kommen","Gehen",profil.modell==="tag"?"Überstunden":"Stunden / Korrektur","Bemerkung"];
     const zeilen = [...auswahl.eintraege].sort((a,b)=>a.datum.localeCompare(b.datum)).map(e=>{
         const monat = e.datum.slice(0,7);
         saldo += e.ueberstunden;
-        monate.set(monat,(monate.get(monat)||0)+e.ueberstunden);
-        const typ = e.typ==="soll" ? "Soll" : istFrei(e) ? abwesenheiten[e.typ] : e.typ==="nachtrag" ? "Nachtrag" : "Tag";
+        if (!monate.has(monat)) monate.set(monat,[]);
+        monate.get(monat).push(e);
+        const typ = e.typ==="monatsist" ? "Monats-Ist" : e.typ==="feiertag" ? "Feiertag" : e.typ==="soll" ? "Soll" : istFrei(e) ? abwesenheiten[e.typ] : e.typ==="nachtrag" ? "Nachtrag" : "Tag";
         return [formatDatumDeutsch(e.datum),typ,e.kommen||"-",
             (e.gehen||"-")+(e.gehen<e.kommen?" (+1 Tag)":""),formatZeit(e.ueberstunden),e.bemerkung||""];
     });
     return {titel:auswahl.titel, datei:erstellePdfDateiname(auswahl)+".pdf", person, spalten, zeilen,
-        saldo:"Saldo im Zeitraum: "+formatZeit(saldo),
-        monate:[...monate].map(([m,w])=>formatMonatDeutsch(m)+" · "+formatZeit(w)),
+        saldo:flexibel ? bilanzText(auswahl.eintraege,true) : "Saldo im Zeitraum: "+formatZeit(saldo),
+        monate:[...monate].map(([m,w])=>formatMonatDeutsch(m)+" · "+(flexibel ? bilanzText(w,true) : formatZeit(w.reduce((s,e)=>s+e.ueberstunden,0)))),
         erstellt:"Erstellt am "+new Date().toLocaleString("de-DE"),
         signaturen:["Mitarbeiter "+profil.name,"Vorgesetzter "+profil.vorgesetzter]};
 }

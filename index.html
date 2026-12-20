@@ -19,7 +19,7 @@
 </head>
 <body>
 
-    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.5</small></h1>
+    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.6</small></h1>
     <nav class="tabs" aria-label="Hauptmenü">
         <button id="nav-home" class="tab-btn active" onclick="wechsel('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Home</button>
         <button id="nav-kalender" class="tab-btn" onclick="wechsel('kalender')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M8 16H10"/></svg>Kalender</button>
@@ -62,9 +62,9 @@
             <div id="miniZahlen">
                 <div class="paar"><div>Grundlohn<b id="verdient"></b></div><div>Monatsgrenze<b id="grenze"></b></div></div>
                 <div class="miniLeiste"><progress id="miniBalken" max="1" aria-label="Anteil der Monatsgrenze"></progress><b id="prozent"></b></div>
-                <p>Gebucht <b id="miniIst"></b></p>
+                <p><span id="miniZeit">Gebucht</span> <b id="miniIst"></b></p>
                 <p><span id="restText"></span> <b id="spielraum"></b></p>
-                <small>Grundlohn nach Pausen zum Satz am Schichtbeginn. Keine rechtliche Beurteilung.</small>
+                <small>Schätzung auf Basis der Lohnstunden. Keine Abrechnung oder rechtliche Beurteilung.</small>
             </div>
         </section>
         <button class="card link" onclick="wechsel('eintrag');element('freiBox').open=true;element('freiBox').scrollIntoView()">Abwesenheit eintragen <span>→</span></button>
@@ -100,6 +100,13 @@
                 <select id="freiArt" aria-label="Abwesenheit"><option value="urlaub">Urlaub</option><option value="krank">Krankheit</option><option value="ausgleich">Freizeitausgleich</option></select>
                 <label for="von">Von</label><input id="von" type="date">
                 <label for="bis">Bis einschließlich (optional)</label><input id="bis" type="date">
+                <div id="urlaubOption" hidden>
+                    <label>Anzurechnende Urlaubstage
+                        <input id="urlaubAnzahl" type="number" min="1" max="366" step="1" inputmode="numeric" placeholder="Leer lassen für automatische Auswahl">
+                    </label>
+                    <output id="urlaubVorschau"></output>
+                    <div id="urlaubAuswahl"></div>
+                </div>
                 <label><input type="checkbox" id="werktage" checked> Nur geplante Arbeitstage ohne Feiertage</label>
                 <p>Beim Tagessoll zieht Freizeitausgleich die Sollstunden ab. Bei flexiblen Zeiten zählt das Periodensoll. Bundesland in den Einstellungen wählen.</p>
                 <button onclick="freiSpeichern()">Abwesenheit speichern</button>
@@ -108,14 +115,21 @@
         </div>
         <div class="card">
             <h2>Monats-Nachtrag</h2>
+            <div id="istOption" hidden>
+                <label>Art<select id="nachtragArt">
+                    <option value="nachtrag">Überstundenkorrektur</option>
+                    <option value="monatsist">Geleistete Arbeitszeit (Monatssumme)</option>
+                </select></label>
+                <small>Nur tatsächliche Arbeitszeit nach Pausen, ohne Abwesenheiten. Pro Monat entweder eine Summe oder einzelne Schichten.</small>
+            </div>
 
             <label>Monat</label>
             <input type="month" id="nachtragMonat">
 
-            <label>Überstunden Stunden</label>
+            <label>Stunden</label>
             <input type="number" id="nachtragStunden" placeholder="z.B. 8 oder -2">
 
-            <label>Überstunden Minuten</label>
+            <label>Minuten</label>
             <input type="number" id="nachtragMinuten" min="0" max="59" value="0">
 
             <label>Bemerkung</label>
@@ -151,15 +165,15 @@
             <h2>Jahresstatistik &amp; Resturlaub</h2>
             <label for="jahrStat">Jahr</label><input id="jahrStat" type="number" min="1900" max="9999">
             <p id="bilanz"></p>
-            <details id="miniJahr" open hidden><summary>Minijob · Jahresübersicht</summary>
+            <details id="miniJahr" open hidden><summary>Minijob · Schätzung im Jahr</summary>
                 <p id="miniSumme"></p>
-                <table><thead><tr><th>Monat</th><th>Zeit</th><th>Grundlohn</th><th>Rest</th></tr></thead><tbody id="miniMonate"></tbody></table>
-                <small>Der Durchschnitt zählt nur Monate mit gebuchter Arbeitszeit. Er ist eine Orientierungshilfe. Negative Restbeträge zeigen Überschreitungen. Die Schicht zählt zum Startmonat.</small>
+                <table><thead><tr><th>Monat</th><th>Lohnzeit</th><th>Grundlohn</th><th>Rest</th></tr></thead><tbody id="miniMonate"></tbody></table>
+                <small>Der Durchschnitt zählt nur Monate mit Lohnstunden. Er ist eine Orientierungshilfe. Negative Restbeträge zeigen Überschreitungen. Die Schicht zählt zum Startmonat.</small>
             </details>
             <label for="vergleich">Monat vergleichen</label>
             <select id="vergleich" onchange="statistik()"></select>
-            <p id="geld"></p>
-            <small>Gebuchte Arbeitszeit nach Pausen × Stundenlohn am Schichtbeginn. Schichten zählen zum Startmonat. Der Jahreswert summiert die gerundeten Monatsbeträge.</small>
+            <div id="lohnVergleich" hidden><p id="geld"></p>
+            <small>Schätzung ohne Auszahlung von Überstunden. Bei flexibler Woche oder flexiblem Monat gilt das gebuchte Soll zum Satz am Beginn des jeweiligen Zeitraums im Monat. Beim Tagessoll zählen die Sollstunden erfasster Schichten, ohne Soll die Arbeitsstunden.</small></div>
             <p id="delta"></p>
             <h3>Monatssaldo</h3><div id="diagramm"></div>
         </section>
@@ -189,6 +203,7 @@
         </div>
 
         <p id="festListe"></p>
+        <div id="festWahl"></div>
         <section class="card"><h2>Brückentage</h2><div id="bruecken"></div></section>
         <div id="kalenderDetails" class="kalender-details-modal" style="display:none;">
             <div class="kalender-details-content">
@@ -212,7 +227,15 @@
             </select></label>
             <label>Wochenstunden<input id="wochenziel" type="number" step="0.01" min="0.01" max="168"></label>
             <label>Monatsstunden<input id="monatsziel" type="number" step="0.01" min="0.01" max="744"></label>
-            <label>Ursprünglicher Stundenlohn (€)<input id="lohn" type="number" step="0.01" min="0.01" placeholder="Optional"></label>
+            <div id="fehlzeitOptionen" hidden>
+                <label>Beschäftigungsbeginn<input id="beginn" type="date"></label>
+                <label>Beschäftigungsende (optional)<input id="ende" type="date"></label>
+                <label>Bewertungsstunden je Urlaubstag<input id="tageswert" type="number" step="0.01" min="0.01" max="24" placeholder="z. B. 5"></label>
+                <small>43,25 Stunden entsprechen 43 h 15 min. Beginn oder Tageswert aktiviert die Gutschrift für Urlaub und Krankheit bis heute. Ohne Tageswert gelten die Stunden des Wochentags. Feiertage nur bei Arbeitsausfall im Kalender bestätigen. Bei freien Wochentagen dafür einen Tageswert hinterlegen. Freizeitausgleich erhält keine Gutschrift. Frühere manuelle Gutschriften bitte prüfen und ggf. entfernen.</small>
+            </div>
+            <label><input id="lohnAktiv" type="checkbox" onchange="element('lohnOptionen').hidden=!this.checked"> Lohnberechnung aktivieren</label>
+            <div id="lohnOptionen" hidden>
+            <label>Ursprünglicher Stundenlohn (€)<input id="lohn" type="number" step="0.01" min="0.01" placeholder="z. B. 13,90"></label>
             <small>Dieser Lohn gilt bis zur ersten Änderung. Für eine Erhöhung füge einen neuen Satz hinzu. Bestehende Werte nur zur Korrektur bearbeiten.</small>
             <div id="lohnListe"></div>
             <button type="button" class="leise" id="neuerSatz" onclick="lohnZeile('lohn',datumLokal(new Date()))">+ Lohnänderung ab Datum</button>
@@ -223,7 +246,8 @@
                 <div id="grenzeListe"></div>
                 <button type="button" class="leise" id="neueGrenze" onclick="lohnZeile('grenze',new Date().getFullYear())">+ Eigene Grenze für ein Jahr</button>
             </section>
-            <small>Das Modell gilt für die gesamte Auswertung. Bei flexibler Woche oder flexiblem Monat zählt das volle Soll einmal pro Zeitraum mit Schicht oder Freizeitausgleich. Urlaub, Krankheit und Feiertage bei Bedarf per Nachtrag gutschreiben. Die gespeicherten Schichtdaten bleiben erhalten.</small>
+            </div>
+            <small>Das Modell gilt für die gesamte Auswertung. Ab Beschäftigungsbeginn zählen auch abgeschlossene leere Wochen oder Monate. Teilzeiträume werden nach Kalendertagen berechnet. Die gespeicherten Schichtdaten bleiben erhalten.</small>
             <label>Hinweis nach Nettoarbeitszeit<select id="hinweis"><option value="0">Aus</option><option value="6">6 Stunden</option><option value="8">8 Stunden</option><option value="10">10 Stunden</option></select></label>
             <small>Hinweise erscheinen in der geöffneten App. Nach 12 Stunden prüft die App zusätzlich, ob die Schicht noch läuft.</small>
             <button onclick="speichereEinstellungen()">Modell speichern</button>
@@ -252,7 +276,7 @@
                 <button class="leise" onclick="erinnerungen()">Kalenderdatei laden (.ics)</button>
             </details>
             <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
-            <p><b>Version:</b> <span id="appVersion">2.5</span></p>
+            <p><b>Version:</b> <span id="appVersion">2.6</span></p>
 
             <label>Name</label>
             <input type="text" id="einstellungName" placeholder="Vorname Nachname">
@@ -289,20 +313,38 @@
     <button onclick="hilfeAnzeigen()">❓ Hilfe / Anleitung</button>
 
     <div id="hilfeBox" style="display:none;">
-        <h2>TimeBalance – Hilfe / Anleitung</h2>
+        <h2>TimeBalance 2.6 – Hilfe / Anleitung</h2>
 
         <h3>Stempeluhr und Kalender</h3>
         <p>Die Stempeluhr zeigt die Nettozeit. Bei aktiver Pausenautomatik gilt mindestens die eingestellte Pause. Beim Ausstempeln werden erfasste Pausen auf ganze Minuten gerundet. Nach dem Ausstempeln die Zeiten prüfen und speichern. Die Berechnung verwendet Ortszeiten auf die Minute genau.</p>
-        <p>U steht für Urlaub, K für Krankheit und F für Freizeitausgleich. Unter „Optionen“ legst du im Arbeitszeitmodell die Sollstunden je Wochentag fest. Freizeitausgleich zieht diese Stunden für den ganzen Tag ab. Tage mit null Sollstunden werden übersprungen. Feiertage sind gelb markiert. Wähle dein Bundesland vor der ersten Buchung. Lösche einzelne Abwesenheitstage über den Kalender. Die Jahresstatistik zählt auch geplanten Urlaub.</p>
+        <p>U steht für Urlaub, K für Krankheit und F für Freizeitausgleich. Wähle dein Bundesland unter „Optionen“. Feiertage sind gelb markiert.</p>
+
+        <h3>Flexibles Zeitkonto einrichten</h3>
+        <p>Wähle unter „Optionen“ die flexible Woche oder den flexiblen Monat. Gib dein Soll in Dezimalstunden ein. 43,25 Stunden entsprechen 43 Stunden und 15 Minuten. Hinterlege den Beschäftigungsbeginn und bei Bedarf das Ende. Tippe auf „Modell speichern“.</p>
+        <p>Ab Beschäftigungsbeginn zählt auch das Soll vollständig abgelaufener Wochen oder Monate ohne Buchungen. Trage fehlende Arbeitszeiten nach, wenn dadurch Minusstunden entstehen. Teilzeiträume werden nach Kalendertagen berechnet. In der laufenden Periode zählt das Soll ab der ersten Arbeitsbuchung, bezahlten Abwesenheit oder dem ersten Freizeitausgleich.</p>
+        <p>Die Einstellungen gelten rückwirkend für das gesamte Zeitkonto. Prüfe vor dem Aktivieren, ob du Abwesenheiten schon als Korrektur gutgeschrieben hast.</p>
+
+        <h3>Urlaub und Krankheit eintragen</h3>
+        <p>Lege unter „Optionen“ die Bewertungsstunden je Urlaubstag fest. Der Wert gilt auch für Krankheit und bestätigte Feiertage. Ohne festen Tageswert gelten ab Beschäftigungsbeginn die Stunden des jeweiligen Wochentags. Der Urlaubsanspruch allein ergibt keine Stundengutschrift.</p>
+        <p>Öffne „Eintrag“ → „Urlaub, Krankheit &amp; Freizeitausgleich“. Wähle die Art und den Zeitraum einschließlich des letzten Tages. Die Option „Nur geplante Arbeitstage ohne Feiertage“ berücksichtigt Wochentage mit hinterlegten Sollstunden.</p>
+        <p><b>Bei wechselnden Diensten</b> kannst du im flexiblen Modell mit festem Tageswert die „Anzurechnenden Urlaubstage“ selbst eingeben. Für den 6. bis 14. Juli mit vier ausgefallenen Diensten trägst du 4 ein. Prüfe die vorausgewählten Daten und markiere genau deine vier Arbeitstage, auch am Wochenende. Bei fünf Stunden pro Tag zeigt die Vorschau 20 Stunden. Tippe auf „Abwesenheit speichern“.</p>
+        <p>Geplanter Urlaub reduziert den Resturlaub sofort. Die Stundengutschrift erfolgt jeweils am Urlaubstag. Bei 35 Stunden 29 Minuten Arbeit und 20 Stunden Urlaub sind 55 Stunden 29 Minuten anrechenbar. Abzüglich 43 Stunden 15 Minuten Soll bleiben <b>+12 Stunden 14 Minuten</b>.</p>
+
+        <h3>Urlaub bearbeiten</h3>
+        <p>Tippe in der Eintragsliste oder im Kalender bei einem Urlaubstag auf „Bearbeiten“. Alle Urlaubstage dieses Monats sind grün markiert. Tippe zwei weitere Tage an, um von zwei auf vier zu erhöhen. Erneutes Antippen entfernt eine Markierung. Prüfe die Summe und tippe auf „Änderungen speichern“. Andere Monate bleiben unverändert. Zum Entfernen des letzten Tages nutze „Löschen“.</p>
+
+        <h3>Feiertage und Freizeitausgleich</h3>
+        <p>Bei flexiblen Modellen wählst du im Kalender unter dem betreffenden Monat „Arbeitsausfall bestätigen“, wenn wegen des Feiertags ein Dienst ausgefallen ist. „Keine Gutschrift“ nimmt die Bestätigung zurück. Pro Tag zählt höchstens eine Abwesenheitsgutschrift.</p>
+        <p>Freizeitausgleich erhält keine Stundengutschrift. Im flexiblen Modell bleibt das Periodensoll bestehen. Beim Tagessoll werden die geplanten Stunden einmal vom Guthaben abgezogen.</p>
         <p>Berichte und Backups enthalten auch Krankheitstage. Prüfe vor dem Teilen, wer diese Daten sehen darf.</p>
         <h3>1. Tages-Eintrag</h3>
         <p>Unter „Eintrag“ erfasst du deine tägliche Arbeitszeit.</p>
-        <p>Trage Datum, Kommen, Gehen, Pause und Sollzeit ein. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
+        <p>Trage Datum, Kommen, Gehen und Pause ein. Beim Tagessoll gibst du zusätzlich die Sollzeit an. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
         <p>Bei einem Ende nach Mitternacht bestätige den Folgetag. Die Schicht zählt zum Startdatum. Bei mehreren Schichten die tägliche Sollzeit nur einmal ansetzen oder aufteilen.</p>
         <p><b>Beispiel:</b> Kommen 08:00, Gehen 16:30, Pause 30 Minuten, Sollzeit 7,5 Stunden ergibt 0h 30min Überstunden.</p>
 
         <h3>2. Monats-Nachtrag</h3>
-        <p>Der Monats-Nachtrag ist für Fälle gedacht, in denen du nur eine Gesamtsumme für einen Monat kennst.</p>
+        <p>Wähle im flexiblen Modell unter „Eintrag“ → „Monats-Nachtrag“ die Art „Geleistete Arbeitszeit (Monatssumme)“. Erfasse Stunden und Minuten nach Pausen, ohne bezahlte Abwesenheiten. Pro Monat sind entweder einzelne Schichten oder eine Monatssumme möglich. Monatssummen lassen sich nicht auf einzelne Wochen aufteilen. Verwende die Überstundenkorrektur nur für direkte Änderungen am Saldo.</p>
         <p><b>Plus-Beispiel:</b> Stunden 8 und Minuten 15 ergibt 8h 15min.</p>
         <p><b>Minus-Beispiel:</b> Stunden -2 und Minuten 30 ergibt -2h 30min.</p>
         <p>Monats-Nachträge werden immer auf den ersten Tag des Monats gespeichert.</p>
@@ -323,13 +365,16 @@
         <p>Der Name und der Vorgesetzte werden zusätzlich unter den Unterschriftsfeldern im Bericht angezeigt.</p>
         <p>Die Einstellungen werden lokal im Browser gespeichert und beim Backup mit exportiert.</p>
 
+        <h3>Optionale Lohnberechnung</h3>
+        <p>Die Lohnberechnung ist standardmäßig aus. Aktiviere sie unter „Optionen“, gib deinen Stundenlohn ein und speichere das Modell. Bei flexibler Woche oder flexiblem Monat basiert die Schätzung auf dem gebuchten Soll. Überstunden bleiben auf dem Zeitkonto. Beim Minijob siehst du zusätzlich den Vergleich mit der Monatsgrenze. Die Schätzung ist keine Lohnabrechnung.</p>
+
         <h3>6. PDF / Bericht</h3>
         <p>Unter „Optionen“ → „Backup &amp; PDF“ kannst du einen PDF-Bericht anzeigen und anschließend über „PDF speichern“ herunterladen. Auf dem iPhone wähle „PDF teilen“ und im Teilen-Menü „Drucken“.</p>
         <p>Du kannst auswählen zwischen:</p>
         <p>• Alle Einträge</p>
         <p>• Ganzes Jahr</p>
         <p>• Bestimmter Monat</p>
-        <p>Der Bericht enthält Mitarbeiterdaten, Zeitraum, Saldo, Monatsübersicht, Einträge und Unterschriftsfelder mit Namen.</p>
+        <p>Bei flexiblen Modellen siehst du geleistete Arbeit, bezahlte Abwesenheiten, anrechenbare Stunden, Soll und Saldo getrennt. Der Bericht enthält Mitarbeiterdaten, Zeitraum, Saldo, Monatsübersicht, Einträge und Unterschriftsfelder mit Namen.</p>
         <p>Der vorgeschlagene PDF-Dateiname richtet sich nach der Auswahl, zum Beispiel TimeBalance-2026 oder TimeBalance-2026-06.</p>
 
         <h3>7. Backup exportieren</h3>
@@ -338,6 +383,7 @@
         <p>Regelmäßige Backups sind wichtig, weil die App die Daten lokal im Browser bzw. in der PWA speichert.</p>
 
         <h3>8. Backup importieren</h3>
+        <p><b>Testseite und Haupt-App speichern getrennt.</b> Sichere zuerst die Haupt-App über „Optionen“ → „Backup &amp; PDF“ → „Daten exportieren“. Exportiere danach die Testdaten unter einem eigenen Dateinamen. Wähle in der Haupt-App „Backup importieren“ nur, wenn du den Teststand übernehmen möchtest. Der Import ersetzt alle bisherigen Einträge. Die beiden Datenbestände werden nicht zusammengeführt.</p>
         <p>Beim Import zeigt TimeBalance vorher an, wie viele Einträge enthalten sind und ob Einstellungen im Backup vorhanden sind.</p>
         <p>Vor dem Import wird automatisch ein Sicherheitsbackup der aktuellen Daten erstellt.</p>
         <p>Wenn das Backup Einstellungen enthält, werden Name, Firma, Abteilung, Personalnummer und Vorgesetzter übernommen. Wenn keine Einstellungen enthalten sind, bleiben die aktuellen Einstellungen erhalten.</p>
@@ -350,7 +396,7 @@
         <p>TimeBalance kann als PWA auf dem iPhone genutzt werden.</p>
         <p>Nach Updates kann es nötig sein, die App einmal komplett zu schließen und neu zu öffnen, damit der neue Cache geladen wird.</p>
 
-        <p><b>Version:</b> 2.1</p>
+
 
         <button onclick="hilfeAusblenden()">Schließen</button>
     </div>
@@ -396,9 +442,18 @@
         </div>
     </div>
 
+    <dialog id="urlaubEditor" aria-labelledby="urlaubTitel">
+        <h2 id="urlaubTitel"></h2>
+        <small>Alle Urlaubstage dieses Monats sind grün markiert. Tippe auf einen Tag, um ihn hinzuzufügen oder abzuwählen.</small>
+        <div id="urlaubRaster"></div>
+        <p id="urlaubStand" aria-live="polite"></p>
+        <button id="urlaubSpeichern">Änderungen speichern</button>
+        <button class="leise" onclick="element('urlaubEditor').close()">Abbrechen</button>
+    </dialog>
     <script src="zeit.js"></script>
     <script src="feiertage.js"></script>
     <script src="lohn.js"></script>
+    <script src="abrechnung.js"></script>
     <script src="beruf.js"></script>
     <script src="plan.js"></script>
     <script src="dashboard.js"></script>

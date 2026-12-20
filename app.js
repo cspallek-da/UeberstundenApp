@@ -135,7 +135,7 @@ function monatsNachtragSpeichern() {
         ueberstunden = stunden + (minuten / 60);
     }
 
-    const eintrag = {
+    let eintrag = {
         typ: "nachtrag",
         datum: monat + "-01",
         kommen: "-",
@@ -147,6 +147,11 @@ function monatsNachtragSpeichern() {
         bemerkung: bemerkung || "Monats-Nachtrag"
     };
 
+    if (element("nachtragArt").value==="monatsist" && flexibelSoll(ladeEinstellungen())) {
+        try {
+            eintrag = istSumme(monat,Math.round(ueberstunden*60),bemerkung);
+        } catch (f) { return alert(f.message); }
+    }
     if (!speichernInBrowser([...eintraege, eintrag])) return;
 
     document.getElementById("nachtragStunden").value = "";
@@ -157,6 +162,8 @@ function monatsNachtragSpeichern() {
 }
 
 function speichernInBrowser(neu, sichern = true) {
+    try { pruefeMonatswerte(neu); }
+    catch (f) { alert(f.message); return false; }
     try {
         if (sichern) sicherungErstellen();
         localStorage.setItem("timebalance_eintraege", JSON.stringify(neu));
@@ -180,7 +187,7 @@ function formularLeeren() {
 function bearbeiten(index) {
     const eintrag = eintraege[index];
 
-    if (eintrag.typ === "nachtrag") {
+    if (monatseintrag(eintrag)) {
         alert("Monats-Nachträge bitte löschen und neu anlegen.");
         return;
     }
@@ -229,10 +236,12 @@ function renderKalender() {
     const prefix = jahr + "-" + zweistellig(monat+1);
     element("festListe").textContent = Object.keys(feste).filter(d => d.startsWith(prefix)).sort()
         .map(d => d.slice(-2) + ". " + feste[d]).join(" · ");
+    feiertagsFelder(feste,prefix,ladeEinstellungen());
     urlaubsplan(jahr,monat);
     const eintraegeProTag = {};
 
     eintraege.forEach((eintrag, index) => {
+        if (eintrag.typ==="monatsist") return;
         const monatKey =
             `${jahr}-${String(monat + 1).padStart(2, "0")}`;
 

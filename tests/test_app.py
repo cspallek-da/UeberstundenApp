@@ -175,6 +175,7 @@ class TimeBalance(unittest.TestCase):
         p = self.page
         p.click("#nav-einstellungen")
         self.assertEqual(p.locator("#saetze").count(), 0)
+        p.check("#lohnAktiv")
         p.fill("#lohn", "16.30")
         p.get_by_text("Einstellungen speichern", exact=True).click()
         p.evaluate("""eintraege = [1,2,3,4,5].map(i=>berechneTag({datum:'2026-03-0'+i,
@@ -183,11 +184,11 @@ class TimeBalance(unittest.TestCase):
         p.click("#nav-stat")
         p.fill("#jahrStat", "2026")
         p.select_option("#vergleich", "2")
-        self.assertIn("43h 15min", p.inner_text("#geld"))
-        self.assertIn("704,98", p.inner_text("#geld"))
+        self.assertIn("40h 0min", p.inner_text("#geld"))
+        self.assertIn("652,00", p.inner_text("#geld"))
         p.select_option("#vergleich", "11")
         self.assertIn("Monat: 0,00", p.inner_text("#geld"))
-        self.assertIn("Jahr: 704,98", p.inner_text("#geld"))
+        self.assertIn("Jahr: 652,00", p.inner_text("#geld"))
         self.assertEqual(p.evaluate("""pruefeBackup({...erstelleBackupDaten(),
             einstellungen:{lohn:'16.30',nacht:'25',sonntag:'50',feiertag:'100'}}).length"""),5)
 
@@ -215,6 +216,7 @@ class TimeBalance(unittest.TestCase):
         p.clock.set_fixed_time("2026-03-10T12:00:00")
         p.click("#nav-einstellungen")
         p.select_option("#beruf", "mini")
+        p.check("#lohnAktiv")
         p.fill("#lohn", "13.90")
         p.get_by_text("Modell speichern", exact=True).click()
         p.reload()
@@ -242,6 +244,7 @@ class TimeBalance(unittest.TestCase):
         p.clock.set_fixed_time("2026-12-31T12:00:00")
         p.click("#nav-einstellungen")
         p.select_option("#beruf", "mini")
+        p.check("#lohnAktiv")
         p.fill("#lohn", "13.90")
         p.click("#neuerSatz")
         p.fill("#lohnListe input[type=date]", "2027-01-01")
@@ -288,6 +291,7 @@ class TimeBalance(unittest.TestCase):
             .map(datum=>({datum,arbeitsstunden:1})),{lohn:'14','lohn_2026-01-30':'16',
             'lohn_2026-01-15':'15'},'2026-01').cent"""),4500)
         p.click("#nav-einstellungen")
+        p.check("#lohnAktiv")
         p.click("#neuerSatz")
         p.click("#neuerSatz")
         for field in p.locator("#lohnListe input[type=number]").all():
@@ -360,6 +364,175 @@ class TimeBalance(unittest.TestCase):
         p.wait_for_selector("#teilen",timeout=15000)
         p.click("#drucken")
         self.assertGreater(p.evaluate("window.shared"),1000)
+
+    def test_paid_month(self):
+        p = self.page
+        p.clock.set_fixed_time("2026-03-01T10:00:00")
+        p.click("#nav-einstellungen")
+        p.select_option("#modell", "monat")
+        for key,value in dict(beginn="2026-02-01",monatsziel="43.25",tageswert="5").items():
+            p.fill("#"+key,value)
+        p.get_by_text("Modell speichern",exact=True).click()
+        p.click("#nav-eintrag")
+        p.select_option("#nachtragArt","monatsist")
+        p.fill("#nachtragMonat","2026-02")
+        p.fill("#nachtragStunden","35")
+        p.fill("#nachtragMinuten","29")
+        p.get_by_text("Nachtrag speichern",exact=True).click()
+        p.click("#freiBox summary")
+        p.fill("#von","2026-02-02")
+        p.fill("#bis","2026-02-05")
+        p.get_by_text("Abwesenheit speichern",exact=True).click()
+        p.reload()
+        self.assertEqual(p.inner_text("#saldo"),"12h 14min")
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).length"),5)
+        self.assertEqual(p.evaluate("monatslohn(zeitkonto(),ladeEinstellungen(),'2026-02').minuten"),2595)
+        p.click("#nav-einstellungen")
+        p.click("#backupLink")
+        p.click('[onclick="pdfAnsichtMitAuswahl()"]')
+        p.wait_for_selector("#download",timeout=15000)
+        with p.expect_download() as save:
+            p.click("#download")
+        if shutil.which("pdftotext"):
+            import subprocess
+            pdf = subprocess.check_output(["pdftotext",save.value.path(),"-"],text=True)
+            for value in ["35h 29min","20h 0min","55h 29min","43h 15min","+12h 14min"]:
+                self.assertIn(value," ".join(pdf.split()))
+
+    def test_paid_rules(self):
+        p = self.page
+        result = p.evaluate("""() => {
+            const p={...ladeEinstellungen(),modell:'monat',monatsziel:'43.25',beginn:'2026-02-01',tageswert:'5'};
+            const b=(daten,opts={},heute='2026-03-01')=>bilanzWerte(zeitkonto({...p,...opts},heute,daten));
+            const frei=typ=>abwesenheit('2026-02-02',typ);
+            const fest={beginn:'2026-05-01',ende:'2026-05-01',tag4:'8'};
+            const urlaub=abwesenheit('2026-05-01','urlaub');
+            const sum=istSumme('2026-02',10);
+            const block=daten=>{try {pruefeBackup({eintraege:daten});return false;} catch {return true;}};
+            return [b([]).saldo,b([frei('ausgleich')]).saldo,b([frei('urlaub'),frei('krank')]).krank,
+                b([frei('urlaub'),frei('krank')]).abwesend,b([urlaub],fest,'2026-06-01').feiertag,
+                b([],{...fest,'fest_2026-05-01':'nein'},'2026-06-01').abwesend,
+                b([],{modell:'woche',wochenziel:'21'}).soll,
+                block([sum,sum]),block([sum,berechneTag({datum:'2026-02-04',kommen:'08:00',gehen:'12:00',pause:0,sollzeit:0})])];
+        }""")
+        self.assertEqual(result,[-2595,-2595,300,300,0,0,5040,True,True])
+
+    def test_paid_boundaries(self):
+        result = self.page.evaluate("""() => {
+            const p={...ladeEinstellungen(),modell:'woche',wochenziel:'21',beginn:'2026-02-01',tageswert:'5'};
+            const konto=zeitkonto(p,'2026-03-01',[istSumme('2026-02',1200)]);
+            const tag=berechneTag({datum:'2026-05-01',kommen:'10:00',gehen:'14:00',pause:0,sollzeit:0});
+            const b=(daten,opts={})=>bilanzWerte(zeitkonto({...p,modell:'monat',monatsziel:'28',
+                beginn:'2026-05-01',ende:'2026-05-01',...opts},'2026-06-02',daten));
+            const frei=abwesenheit('2026-05-01','ausgleich');
+            const alt=zeitkonto({...p,beginn:'',tageswert:''},'2026-06-01',[tag]);
+            return [bilanzWerte(konto).soll,b([tag]).abwesend,b([frei]).abwesend,b([frei]).ausgleich,
+                b([],{beginn:'2026-02-15',ende:'2026-02-28'}).soll,
+                b([],{tag4:'0','fest_2026-05-01':'ja'}).feiertag,
+                alt.length,alt[1].datum,alt[1].ueberstunden];
+        }""")
+        self.assertEqual(result,[5040,0,0,1,840,300,2,"2026-05-03",-21])
+
+    def test_account_only(self):
+        p=self.page
+        p.clock.set_fixed_time("2026-12-20T09:00:00")
+        p.evaluate("""() => {
+            localStorage.setItem("timebalance_einstellungen",JSON.stringify({
+                beruf:"mini",modell:"monat",monatsziel:"43.25",beginn:"2026-03-01",tageswert:"5",lohn:"13.90"}));
+            speichernInBrowser([2593,3387,3100,3500,2129,3012,3194,2299,2756].map(
+                (m,i)=>istSumme("2026-"+zweistellig(i+3),m)));
+        }""")
+        p.reload()
+        self.assertEqual(p.inner_text("#saldo"),"43h 35min")
+        self.assertFalse(p.is_visible("#miniBox"))
+        p.click("#nav-stat")
+        self.assertNotIn("€",p.inner_text("body"))
+        p.click("#nav-einstellungen")
+        self.assertFalse(p.is_visible("#lohn"))
+        p.check("#lohnAktiv")
+        self.assertEqual(p.input_value("#lohn"),"13.90")
+        p.get_by_text("Modell speichern",exact=True).click()
+        p.reload()
+        self.assertTrue(p.is_visible("#miniBox"))
+        self.assertEqual(p.evaluate("monatslohn(zeitkonto().filter(e=>e.datum.startsWith('2026-05')),ladeEinstellungen(),'2026-05').cent"),60118)
+        p.evaluate("festAendern('2026-05-01','ja')")
+        p.reload()
+        self.assertEqual(p.inner_text("#saldo"),"48h 35min")
+        p.evaluate("festAendern('2026-05-01','')")
+        p.click("#nav-einstellungen")
+        p.uncheck("#lohnAktiv")
+        p.get_by_text("Modell speichern",exact=True).click()
+        p.reload()
+        self.assertFalse(p.is_visible("#miniBox"))
+        self.assertEqual(p.evaluate("ladeEinstellungen().lohn"),"13.90")
+        self.assertEqual(p.inner_text("#saldo"),"43h 35min")
+
+    def test_manual_vacation(self):
+        p=self.page
+        p.clock.set_fixed_time("2026-12-20T09:00:00")
+        p.evaluate("""() => {
+            localStorage.setItem("timebalance_einstellungen",JSON.stringify({
+                modell:"monat",monatsziel:"43.25",beginn:"2026-07-01",ende:"2026-07-31",anspruch:"8",tageswert:"5"}));
+            speichernInBrowser([istSumme("2026-07",2129)]);
+        }""")
+        p.reload()
+        p.click("#nav-eintrag")
+        p.click("#freiBox summary")
+        p.fill("#von","2026-07-06")
+        p.fill("#bis","2026-07-14")
+        p.fill("#urlaubAnzahl","10")
+        p.get_by_text("Abwesenheit speichern",exact=True).click()
+        self.assertEqual(p.evaluate("eintraege.length"),1)
+        p.fill("#urlaubAnzahl","2")
+        self.assertIn("10h 0min",p.inner_text("#urlaubVorschau"))
+        p.uncheck('#urlaubAuswahl input[value="2026-07-07"]')
+        p.check('#urlaubAuswahl input[value="2026-07-12"]')
+        p.get_by_text("Abwesenheit speichern",exact=True).click()
+        p.reload()
+        self.assertEqual(p.inner_text("#saldo"),"2h 14min")
+        self.assertEqual(p.inner_text("#rest"),"6")
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).slice(1).map(e=>e.datum)"),
+                         ["2026-07-06","2026-07-12"])
+
+    def test_edit_vacation(self):
+        p=self.page
+        p.clock.set_fixed_time("2026-12-20T09:00:00")
+        p.evaluate("""() => {
+            localStorage.setItem("timebalance_einstellungen",JSON.stringify({
+                modell:"monat",monatsziel:"43.25",beginn:"2026-07-01",anspruch:"8",tageswert:"5"}));
+            speichernInBrowser([istSumme("2026-07",2129),...["07-07","07-08","10-13","10-14"].map(
+                d=>abwesenheit("2026-"+d,"urlaub")),abwesenheit("2026-07-10","krank")]);
+        }""")
+        p.reload()
+        p.click("#nav-eintrag")
+        edit=p.locator("#liste").get_by_text("Bearbeiten",exact=True).first
+        edit.click()
+        self.assertIn("2 Urlaubstage",p.inner_text("#urlaubStand"))
+        self.assertTrue(p.is_disabled('#urlaubRaster [aria-label="10.07.2026"]'))
+        p.click('#urlaubRaster [aria-label="13.07.2026"]')
+        p.click("#urlaubEditor .leise")
+        edit.click()
+        self.assertIn("2 Urlaubstage",p.inner_text("#urlaubStand"))
+        for day in ("13","14"):
+            p.click(f'#urlaubRaster [aria-label="{day}.07.2026"]')
+        self.assertIn("20h 0min",p.inner_text("#urlaubStand"))
+        p.click("#urlaubSpeichern")
+        p.reload()
+        self.assertEqual(p.inner_text("#rest"),"2")
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).filter(e=>e.typ==='urlaub').map(e=>e.datum).sort()"),
+            ["2026-07-07","2026-07-08","2026-07-13","2026-07-14","2026-10-13","2026-10-14"])
+
+    def test_help_account(self):
+        p=self.page
+        p.click("#nav-einstellungen")
+        p.click('[onclick="hilfeAnzeigen()"]')
+        help_text=p.inner_text("#hilfeBox")
+        for topic in ["TimeBalance 2.6", "Urlaub bearbeiten", "Arbeitsausfall bestätigen",
+                      "Optionale Lohnberechnung", "Der Import ersetzt", "+12 Stunden 14 Minuten"]:
+            self.assertIn(topic,help_text)
+        self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        p.click('[onclick="hilfeAusblenden()"]')
+        self.assertFalse(p.is_visible("#hilfeBox"))
 
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:

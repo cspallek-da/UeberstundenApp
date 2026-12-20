@@ -1,4 +1,5 @@
 const planStandard = {
+    beginn:"", ende:"", tageswert:"",
     beruf:"voll", modell:"tag", wochenziel:"40", monatsziel:"173",  hinweis:"0",
     automatik:"0", grenze1:"6", minimum1:"30", grenze2:"9", minimum2:"45",
     lohn:"",
@@ -44,7 +45,7 @@ function prognose(timer,sek) {
     if (p.modell!=="tag") { box.hidden = true; return; }
     const start = new Date(timer.start);
     const datum = datumLokal(start);
-    const gebucht = eintraege.filter(e=>e.datum===datum).reduce((s,e)=>s+(e.arbeitsstunden||0),0);
+    const gebucht = eintraege.filter(e=>e.datum===datum && !monatseintrag(e)).reduce((s,e)=>s+(e.arbeitsstunden||0),0);
     const ziel = Math.max(0, Math.round((tagesSoll(datum)-gebucht)*60));
     const pause = pausenzeit(timer)/60000;
     let dauer = ziel + pause;
@@ -85,7 +86,7 @@ function wochenbericht() {
     let soll=0, ist=0;
     const zeilen = tageNamen.map((tag,i)=>{
         const d = versatz(mo,i);
-        const daten = eintraege.filter(e=>e.datum===d);
+        const daten = eintraege.filter(e=>e.datum===d && !monatseintrag(e));
         const frei = daten.find(istFrei);
         const vorgabe = frei ? frei.sollzeit : plan(d).soll;
         const arbeit = daten.reduce((s,e)=>s+(e.arbeitsstunden||0),0);
@@ -94,7 +95,15 @@ function wochenbericht() {
         return `<tr><th>${tag} ${d.slice(-2)}.${d.slice(5,7)}.</th><td>${profil.modell==="tag"?formatZeit(vorgabe):"–"}</td><td>${formatZeit(arbeit)}</td></tr>`;
     });
     element("wochentage").innerHTML = zeilen.join("");
-    if (profil.modell==="woche") soll = +profil.wochenziel;
+    if (flexibelSoll(profil)) {
+        const konto = zeitkonto(profil);
+        const woche = konto.filter(e=>!monatseintrag(e) && periode(e.datum,{modell:"woche"})===mo);
+        const b = bilanzWerte(woche);
+        element("wochenInfo").textContent = "Ohne Monatssummen und Korrekturen. Diese zählen nur in der Monats- und Gesamtbilanz.";
+        element("wochenSumme").textContent = profil.modell==="woche" ? wochenBilanz(konto,mo) :
+            "Geleistet "+formatZeit(b.arbeit/60)+" · Bezahlt abwesend "+formatZeit(b.abwesend/60)+" · Anrechenbar "+formatZeit(b.vergütet/60);
+        return;
+    }
     const tagesplan = profil.modell==="tag";
     element("wochenInfo").textContent = tagesplan ? "Nach Arbeitszeitmodell, ohne Monatsnachträge. Urlaub, Krankheit und Feiertage sind sollfrei." :
         "Gebuchte Schichten von Montag bis Sonntag ohne Nachträge.";
@@ -106,7 +115,7 @@ function urlaubsplan(jahr,monat) {
     const plan = arbeitsplan(ladeEinstellungen());
     const box = element("bruecken");
     box.replaceChildren();
-    const belegt = new Set(eintraege.filter(e=>e.typ!=="nachtrag").map(e=>e.datum));
+    const belegt = new Set(eintraege.filter(e=>!monatseintrag(e)).map(e=>e.datum));
     for (let i=1;i<=new Date(jahr,monat+1,0).getDate();i++) {
         const d = datumLokal(new Date(jahr,monat,i));
         if (!plan(d).soll || belegt.has(d) || d<datumLokal(new Date())) continue;
@@ -127,6 +136,8 @@ function urlaubPlanen(datum) {
     element("freiArt").value = "urlaub";
     element("von").value = datum;
     element("bis").value = "";
+    element("urlaubAnzahl").value="";
+    urlaubVorschau();
     element("werktage").checked = true;
     element("freiStatus").textContent = "";
     element("freiBox").scrollIntoView();

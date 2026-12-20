@@ -64,14 +64,20 @@ function leseLohnFelder() {
     return werte;
 }
 
+function lohnAnzeigen(p) {
+    return p.lohnAktiv==="1" && +p.lohn>0;
+}
+
 function monatslohn(daten,p,id) {
     const ab = Object.keys(p).filter(k=>k.startsWith("lohn_")).sort().reverse();
     const saetze = new Set();
     let minuten=0, centMinuten=0;
     for (const e of daten) {
-        if (!schicht(e)) continue;
-        const dauer = Math.round(e.arbeitsstunden*60);
-        const key = ab.find(k=>k.slice(5)<=e.datum);
+        // Nur das gebuchte Soll bewerten. Der Saldo bleibt auf dem Zeitkonto.
+        if (flexibelSoll(p) ? e.typ!=="soll" : !schicht(e) && e.typ!=="monatsist") continue;
+        const dauer = inMinuten(flexibelSoll(p) || p.modell==="tag" ? e.sollzeit : e.arbeitsstunden);
+        if (!dauer) continue;
+        const key = ab.find(k=>k.slice(5)<=(e.von || e.datum));
         const satz = Math.round(100*Number(key ? p[key] : p.lohn));
         saetze.add(satz);
         minuten += dauer;
@@ -85,11 +91,12 @@ function monatslohn(daten,p,id) {
 
 function miniKarte(p,datum) {
     const box = element("miniBox");
-    box.hidden = p.beruf!=="mini";
+    box.hidden = !lohnAnzeigen(p) || p.beruf!=="mini";
     if (box.hidden) return;
     const id = datum.slice(0,7);
-    element("miniTitel").textContent = "Minijob · "+formatMonatDeutsch(id);
-    const m = monatslohn(eintraege.filter(e=>e.datum.startsWith(id)),p,id);
+    element("miniTitel").textContent = "Minijob · Schätzung "+formatMonatDeutsch(id);
+    element("miniZeit").textContent=p.modell==="frei"?"Gebucht":"Lohnstunden (Soll)";
+    const m = monatslohn(zeitkonto(p).filter(e=>e.datum.startsWith(id)),p,id);
     element("miniZahlen").hidden = !Number(p.lohn);
     const hinweis = element("miniHinweis");
     hinweis.textContent = !Number(p.lohn) ? "Bitte unter Optionen deinen Stundenlohn eintragen." :
@@ -108,16 +115,18 @@ function miniKarte(p,datum) {
 }
 
 function lohnStatistik(jahr,p) {
-    const mini = p.beruf==="mini" && +p.lohn>0;
+    const mini = p.beruf==="mini" && lohnAnzeigen(p);
+    element("lohnVergleich").hidden = !lohnAnzeigen(p);
     element("miniJahr").hidden = !mini;
     const ausgabe = element("geld");
-    if (!Number(p.lohn)) {
-        ausgabe.textContent = "Lege unter Optionen deinen Stundenlohn fest.";
+    if (!lohnAnzeigen(p)) {
+        ausgabe.textContent = "";
         return;
     }
+    const konto = zeitkonto(p);
     const monate = Array.from({length:12},(_,i)=>{
         const id = jahr+"-"+zweistellig(i+1);
-        return monatslohn(eintraege.filter(e=>e.datum.startsWith(id)),p,id);
+        return monatslohn(konto.filter(e=>e.datum.startsWith(id)),p,id);
     });
     const gesamt = monate.reduce((s,m)=>s+m.cent,0);
     const monat = monate[Number(element("vergleich").value)];
