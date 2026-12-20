@@ -150,3 +150,6 @@ body.berichtOffen > :not(#bericht) { display:none!important }
 #urlaubRaster button { margin:0; padding:0; min-height:40px; background:var(--paper); color:var(--ink) }
 #urlaubRaster button[aria-pressed=true] { background:#106b56; color:white }
 #urlaubEditor button:disabled { opacity:.4 }
+#bericht .monatsTabelle tbody tr:last-child { font-weight:700; background:var(--tint) }
+#bericht .berichtAbschluss { break-inside:avoid }
+#bericht .berichtAbschluss h3 { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding:12px; background:var(--tint); color:var(--accent) }

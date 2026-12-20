@@ -1,4 +1,4 @@
-const CACHE_NAME = "tbabsence-v39";
+const CACHE_NAME = "tbabsence-v40";
 
 const FILES_TO_CACHE = [
     "./",
