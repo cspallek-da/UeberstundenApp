@@ -19,7 +19,7 @@
 </head>
 <body>
 
-    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.5</small></h1>
+    <h1><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#146953"/><circle cx="16" cy="16" r="10" stroke="#adf4cf" stroke-width="2" fill="none"/><path d="M16 9v7l5 3" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"/></svg>TimeBalance <small>2.6</small></h1>
     <nav class="tabs" aria-label="Hauptmenü">
         <button id="nav-home" class="tab-btn active" onclick="wechsel('home')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg>Home</button>
         <button id="nav-kalender" class="tab-btn" onclick="wechsel('kalender')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21V21H3ZM7 3V8M17 3V8M3 11H21M8 16H10"/></svg>Kalender</button>
@@ -64,7 +64,7 @@
                 <div class="miniLeiste"><progress id="miniBalken" max="1" aria-label="Anteil der Monatsgrenze"></progress><b id="prozent"></b></div>
                 <p><span id="miniZeit">Gebucht</span> <b id="miniIst"></b></p>
                 <p><span id="restText"></span> <b id="spielraum"></b></p>
-                <small>Grundlohn nach Pausen zum Satz am Schichtbeginn. Keine rechtliche Beurteilung.</small>
+                <small>Schätzung auf Basis der Lohnstunden. Keine Abrechnung oder rechtliche Beurteilung.</small>
             </div>
         </section>
         <button class="card link" onclick="wechsel('eintrag');element('freiBox').open=true;element('freiBox').scrollIntoView()">Abwesenheit eintragen <span>→</span></button>
@@ -113,7 +113,7 @@
                     <option value="nachtrag">Überstundenkorrektur</option>
                     <option value="monatsist">Geleistete Arbeitszeit (Monatssumme)</option>
                 </select></label>
-                <small>Nur tatsächliche Arbeitszeit nach Pausen, ohne Abwesenheiten. Pro Monat entweder eine Summe oder einzelne Schichten. Für die Summe gilt der Lohn am ersten Beschäftigungstag des Monats.</small>
+                <small>Nur tatsächliche Arbeitszeit nach Pausen, ohne Abwesenheiten. Pro Monat entweder eine Summe oder einzelne Schichten.</small>
             </div>
 
             <label>Monat</label>
@@ -158,15 +158,15 @@
             <h2>Jahresstatistik &amp; Resturlaub</h2>
             <label for="jahrStat">Jahr</label><input id="jahrStat" type="number" min="1900" max="9999">
             <p id="bilanz"></p>
-            <details id="miniJahr" open hidden><summary>Minijob · Jahresübersicht</summary>
+            <details id="miniJahr" open hidden><summary>Minijob · Schätzung im Jahr</summary>
                 <p id="miniSumme"></p>
-                <table><thead><tr><th>Monat</th><th>Zeit</th><th>Grundlohn</th><th>Rest</th></tr></thead><tbody id="miniMonate"></tbody></table>
-                <small>Der Durchschnitt zählt nur Monate mit vergüteten Stunden. Er ist eine Orientierungshilfe. Negative Restbeträge zeigen Überschreitungen. Die Schicht zählt zum Startmonat.</small>
+                <table><thead><tr><th>Monat</th><th>Lohnzeit</th><th>Grundlohn</th><th>Rest</th></tr></thead><tbody id="miniMonate"></tbody></table>
+                <small>Der Durchschnitt zählt nur Monate mit Lohnstunden. Er ist eine Orientierungshilfe. Negative Restbeträge zeigen Überschreitungen. Die Schicht zählt zum Startmonat.</small>
             </details>
             <label for="vergleich">Monat vergleichen</label>
             <select id="vergleich" onchange="statistik()"></select>
-            <p id="geld"></p>
-            <small>Vergütete Stunden einschließlich bezahlter Abwesenheiten × jeweils gültiger Stundenlohn. Schichten zählen zum Startmonat. Der Jahreswert summiert die gerundeten Monatsbeträge.</small>
+            <div id="lohnVergleich" hidden><p id="geld"></p>
+            <small>Schätzung ohne Auszahlung von Überstunden. Bei flexibler Woche oder flexiblem Monat gilt das gebuchte Soll zum Satz am Beginn des jeweiligen Zeitraums im Monat. Beim Tagessoll zählen die Sollstunden erfasster Schichten, ohne Soll die Arbeitsstunden.</small></div>
             <p id="delta"></p>
             <h3>Monatssaldo</h3><div id="diagramm"></div>
         </section>
@@ -224,9 +224,11 @@
                 <label>Beschäftigungsbeginn<input id="beginn" type="date"></label>
                 <label>Beschäftigungsende (optional)<input id="ende" type="date"></label>
                 <label>Bewertungsstunden je Urlaubstag<input id="tageswert" type="number" step="0.01" min="0.01" max="24" placeholder="z. B. 5"></label>
-                <small>43,25 Stunden entsprechen 43 h 15 min. Beginn oder Tageswert aktiviert die Gutschrift für Urlaub, Krankheit und Feiertage bis heute. Ohne Tageswert gelten die Stunden des Wochentags. Feiertage zählen an geplanten Arbeitstagen. Bei wechselnden Diensten den Anspruch im Kalender prüfen. Freizeitausgleich erhält keine Gutschrift. Frühere manuelle Gutschriften bitte prüfen und ggf. entfernen.</small>
+                <small>43,25 Stunden entsprechen 43 h 15 min. Beginn oder Tageswert aktiviert die Gutschrift für Urlaub und Krankheit bis heute. Ohne Tageswert gelten die Stunden des Wochentags. Feiertage nur bei Arbeitsausfall im Kalender bestätigen. Bei freien Wochentagen dafür einen Tageswert hinterlegen. Freizeitausgleich erhält keine Gutschrift. Frühere manuelle Gutschriften bitte prüfen und ggf. entfernen.</small>
             </div>
-            <label>Ursprünglicher Stundenlohn (€)<input id="lohn" type="number" step="0.01" min="0.01" placeholder="Optional"></label>
+            <label><input id="lohnAktiv" type="checkbox" onchange="element('lohnOptionen').hidden=!this.checked"> Lohnberechnung aktivieren</label>
+            <div id="lohnOptionen" hidden>
+            <label>Ursprünglicher Stundenlohn (€)<input id="lohn" type="number" step="0.01" min="0.01" placeholder="z. B. 13,90"></label>
             <small>Dieser Lohn gilt bis zur ersten Änderung. Für eine Erhöhung füge einen neuen Satz hinzu. Bestehende Werte nur zur Korrektur bearbeiten.</small>
             <div id="lohnListe"></div>
             <button type="button" class="leise" id="neuerSatz" onclick="lohnZeile('lohn',datumLokal(new Date()))">+ Lohnänderung ab Datum</button>
@@ -237,6 +239,7 @@
                 <div id="grenzeListe"></div>
                 <button type="button" class="leise" id="neueGrenze" onclick="lohnZeile('grenze',new Date().getFullYear())">+ Eigene Grenze für ein Jahr</button>
             </section>
+            </div>
             <small>Das Modell gilt für die gesamte Auswertung. Ab Beschäftigungsbeginn zählen auch abgeschlossene leere Wochen oder Monate. Teilzeiträume werden nach Kalendertagen berechnet. Die gespeicherten Schichtdaten bleiben erhalten.</small>
             <label>Hinweis nach Nettoarbeitszeit<select id="hinweis"><option value="0">Aus</option><option value="6">6 Stunden</option><option value="8">8 Stunden</option><option value="10">10 Stunden</option></select></label>
             <small>Hinweise erscheinen in der geöffneten App. Nach 12 Stunden prüft die App zusätzlich, ob die Schicht noch läuft.</small>
@@ -266,7 +269,7 @@
                 <button class="leise" onclick="erinnerungen()">Kalenderdatei laden (.ics)</button>
             </details>
             <p>Diese Angaben erscheinen später im PDF-Bericht.</p>
-            <p><b>Version:</b> <span id="appVersion">2.5</span></p>
+            <p><b>Version:</b> <span id="appVersion">2.6</span></p>
 
             <label>Name</label>
             <input type="text" id="einstellungName" placeholder="Vorname Nachname">

@@ -1,4 +1,4 @@
-const CACHE_NAME = "timebalance-v36";
+const CACHE_NAME = "timebalance-v37";
 
 const FILES_TO_CACHE = [
     "./",
