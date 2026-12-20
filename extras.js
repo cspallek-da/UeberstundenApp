@@ -10,18 +10,78 @@ function abwesenheit(datum, typ) {
         arbeitsstunden: 0, ueberstunden: 0, bemerkung: "" };
 }
 
+function urlaubManuell() {
+    return element("freiArt").value==="urlaub" && flexibelSoll(ladeEinstellungen()) &&
+        (element("urlaubAnzahl").value!=="" || element("urlaubAnzahl").validity.badInput);
+}
+
+function urlaubVorschau() {
+    const feld=element("urlaubAnzahl");
+    const box=element("urlaubAuswahl");
+    const p=ladeEinstellungen();
+    element("urlaubOption").hidden=element("freiArt").value!=="urlaub" || !flexibelSoll(p);
+    const manuell=urlaubManuell();
+    element("werktage").parentElement.hidden=manuell;
+    box.replaceChildren();
+    element("urlaubVorschau").textContent="";
+    if (!manuell) return;
+    const von=element("von").value, bis=element("bis").value || von;
+    if (!von || bis<von || Date.parse(bis)-Date.parse(von)>365*86400000) {
+        element("urlaubVorschau").textContent="Bitte zuerst den Zeitraum wählen.";
+        return;
+    }
+    const belegt=new Set(eintraege.filter(e=>!monatseintrag(e)).map(e=>e.datum));
+    const feste={};
+    let anzahl=0;
+    for (let d=von;d<=bis && d.length===10;d=versatz(d,1)) {
+        const jahr=Number(d.slice(0,4));
+        feste[jahr] ??= feiertage(jahr,p.land);
+        if (!beschaeftigt(d,p) || belegt.has(d) || (feste[jahr][d] && festAnspruch(d,p))) continue;
+        const label=document.createElement("label");
+        const check=document.createElement("input");
+        check.type="checkbox";
+        check.value=d;
+        check.checked=++anzahl<=feld.valueAsNumber;
+        check.onchange=urlaubSumme;
+        label.append(check," "+tageNamen[(new Date(d).getUTCDay()+6)%7]+" "+formatDatumDeutsch(d)+(feste[jahr][d]?" · "+feste[jahr][d]:""));
+        box.append(label);
+        if (d===bis) break;
+    }
+    box.prepend("Die ersten verfügbaren Tage sind vorausgewählt. Bitte an deinen Dienstplan anpassen. Nur markierte Tage werden gespeichert.");
+    urlaubSumme();
+}
+
+function urlaubSumme() {
+    const anzahl=element("urlaubAnzahl").valueAsNumber;
+    const tage=Array.from(element("urlaubAuswahl").querySelectorAll("input:checked"),e=>e.value);
+    const wert=inMinuten(+ladeEinstellungen().tageswert);
+    const ausgabe=element("urlaubVorschau");
+    if (!wert) ausgabe.textContent="Bitte unter Optionen die Bewertungsstunden je Urlaubstag speichern.";
+    else if (!Number.isInteger(anzahl) || anzahl<1 || anzahl>366) ausgabe.textContent="Bitte 1 bis 366 ganze Urlaubstage eingeben.";
+    else if (tage.length!==anzahl) ausgabe.textContent=tage.length+" von "+anzahl+" Tagen ausgewählt. Bitte Auswahl oder Anzahl prüfen.";
+    else {
+        ausgabe.textContent="Stundengutschrift für "+anzahl+" Urlaubstage · "+formatZeit(anzahl*wert/60)+". Die Stunden zählen ab dem jeweiligen Urlaubstag.";
+        return tage;
+    }
+    return null;
+}
+
+for (const id of ["freiArt","von","bis","urlaubAnzahl"]) element(id).addEventListener("input",urlaubVorschau);
+
 function freiSpeichern() {
     const von = element("von").value;
     const bis = element("bis").value || von;
     if (!von || bis < von || Date.parse(bis)-Date.parse(von) > 365*86400000)
         return alert("Bitte einen gültigen Zeitraum bis 366 Tage wählen.");
+    const auswahl=urlaubManuell() ? urlaubSumme() : undefined;
+    if (auswahl===null) return alert(element("urlaubVorschau").textContent);
     const neu = [];
     const tage = {};
     for (let d = new Date(von); d <= new Date(bis); d.setUTCDate(d.getUTCDate()+1)) {
         const datum = d.toISOString().slice(0,10);
         const jahr = d.getUTCFullYear();
         tage[jahr] ??= feiertage(jahr, ladeEinstellungen().land);
-        if (element("werktage").checked && (!tagesSoll(datum) || tage[jahr][datum])) continue;
+        if (auswahl ? !auswahl.includes(datum) : element("werktage").checked && (!tagesSoll(datum) || tage[jahr][datum])) continue;
         if (eintraege.some(e => e.datum === datum && !monatseintrag(e)))
             return alert(formatDatumDeutsch(datum) + " ist bereits belegt. Keine Tage gespeichert.");
         const frei = abwesenheit(datum, element("freiArt").value);
@@ -33,10 +93,18 @@ function freiSpeichern() {
         neu.push(frei);
     }
     if (!neu.length) return alert("Keine passenden Tage im Zeitraum.");
-    if (!confirm(neu.length + " Tage als " + abwesenheiten[neu[0].typ] + " speichern?" + (ladeEinstellungen().modell==="tag" ? " Saldoänderung "+formatZeit(neu.reduce((s,e)=>s+e.ueberstunden,0)) : ""))) return;
+    if (auswahl) {
+        if (neu.length!==auswahl.length) return alert("Bitte die Urlaubstage erneut auswählen.");
+        const info=element("urlaubVorschau").textContent;
+        if (!confirm(info+"\nNur diese Tage speichern?\n"+auswahl.map(formatDatumDeutsch).join(", "))) return;
+    } else if (!confirm(neu.length + " Tage als " + abwesenheiten[neu[0].typ] + " speichern?" + (ladeEinstellungen().modell==="tag" ? " Saldoänderung "+formatZeit(neu.reduce((s,e)=>s+e.ueberstunden,0)) : ""))) return;
     if (speichernInBrowser([...eintraege, ...neu])) {
-        anzeigen();
         element("bis").value = "";
+        if (auswahl) {
+            element("von").value="";
+            element("urlaubAnzahl").value="";
+        }
+        anzeigen();
         element("freiStatus").textContent = neu.length + " Tage gespeichert.";
     }
 }

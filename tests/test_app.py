@@ -467,6 +467,33 @@ class TimeBalance(unittest.TestCase):
         self.assertEqual(p.evaluate("ladeEinstellungen().lohn"),"13.90")
         self.assertEqual(p.inner_text("#saldo"),"43h 35min")
 
+    def test_manual_vacation(self):
+        p=self.page
+        p.clock.set_fixed_time("2026-12-20T09:00:00")
+        p.evaluate("""() => {
+            localStorage.setItem("timebalance_einstellungen",JSON.stringify({
+                modell:"monat",monatsziel:"43.25",beginn:"2026-07-01",ende:"2026-07-31",anspruch:"8",tageswert:"5"}));
+            speichernInBrowser([istSumme("2026-07",2129)]);
+        }""")
+        p.reload()
+        p.click("#nav-eintrag")
+        p.click("#freiBox summary")
+        p.fill("#von","2026-07-06")
+        p.fill("#bis","2026-07-14")
+        p.fill("#urlaubAnzahl","10")
+        p.get_by_text("Abwesenheit speichern",exact=True).click()
+        self.assertEqual(p.evaluate("eintraege.length"),1)
+        p.fill("#urlaubAnzahl","2")
+        self.assertIn("10h 0min",p.inner_text("#urlaubVorschau"))
+        p.uncheck('#urlaubAuswahl input[value="2026-07-07"]')
+        p.check('#urlaubAuswahl input[value="2026-07-12"]')
+        p.get_by_text("Abwesenheit speichern",exact=True).click()
+        p.reload()
+        self.assertEqual(p.inner_text("#saldo"),"2h 14min")
+        self.assertEqual(p.inner_text("#rest"),"6")
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).slice(1).map(e=>e.datum)"),
+                         ["2026-07-06","2026-07-12"])
+
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:
             self.save(pause=pause)

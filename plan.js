@@ -136,6 +136,8 @@ function urlaubPlanen(datum) {
     element("freiArt").value = "urlaub";
     element("von").value = datum;
     element("bis").value = "";
+    element("urlaubAnzahl").value="";
+    urlaubVorschau();
     element("werktage").checked = true;
     element("freiStatus").textContent = "";
     element("freiBox").scrollIntoView();
