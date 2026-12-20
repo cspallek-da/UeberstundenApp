@@ -343,6 +343,7 @@ class TimeBalance(unittest.TestCase):
         self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         p.click("#drucken")
         self.assertTrue(p.evaluate("window.printed"))
+        self.assertEqual(p.get_attribute("#pdfOeffnen","href"), p.get_attribute("#download","href"))
         with p.expect_download() as save:
             p.click("#download")
         self.assertTrue(save.value.path().read_bytes().startswith(b"%PDF-"))
@@ -391,12 +392,13 @@ class TimeBalance(unittest.TestCase):
         p.click("#backupLink")
         p.click('[onclick="pdfAnsichtMitAuswahl()"]')
         p.wait_for_selector("#download",timeout=15000)
+        self.assertEqual(p.get_attribute("#pdfOeffnen","href"), p.get_attribute("#download","href"))
         with p.expect_download() as save:
             p.click("#download")
         if shutil.which("pdftotext"):
             import subprocess
             pdf = subprocess.check_output(["pdftotext",save.value.path(),"-"],text=True)
-            for value in ["35h 29min","20h 0min","55h 29min","43h 15min","+12h 14min"]:
+            for value in ["Gesamtüberstunden im Zeitraum","35h 29min","20h 0min","55h 29min","43h 15min","+12h 14min"]:
                 self.assertIn(value," ".join(pdf.split()))
 
     def test_paid_rules(self):
