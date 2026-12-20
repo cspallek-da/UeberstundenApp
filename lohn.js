@@ -69,8 +69,8 @@ function monatslohn(daten,p,id) {
     const saetze = new Set();
     let minuten=0, centMinuten=0;
     for (const e of daten) {
-        if (!schicht(e)) continue;
-        const dauer = Math.round(e.arbeitsstunden*60);
+        if (!schicht(e) && !e.bezahlt && e.typ!=="monatsist") continue;
+        const dauer = inMinuten(e.arbeitsstunden)+inMinuten(e.bezahlt);
         const key = ab.find(k=>k.slice(5)<=e.datum);
         const satz = Math.round(100*Number(key ? p[key] : p.lohn));
         saetze.add(satz);
@@ -89,7 +89,8 @@ function miniKarte(p,datum) {
     if (box.hidden) return;
     const id = datum.slice(0,7);
     element("miniTitel").textContent = "Minijob · "+formatMonatDeutsch(id);
-    const m = monatslohn(eintraege.filter(e=>e.datum.startsWith(id)),p,id);
+    element("miniZeit").textContent=flexibelSoll(p)?"Vergütet":"Gebucht";
+    const m = monatslohn(zeitkonto(p).filter(e=>e.datum.startsWith(id)),p,id);
     element("miniZahlen").hidden = !Number(p.lohn);
     const hinweis = element("miniHinweis");
     hinweis.textContent = !Number(p.lohn) ? "Bitte unter Optionen deinen Stundenlohn eintragen." :
@@ -115,9 +116,10 @@ function lohnStatistik(jahr,p) {
         ausgabe.textContent = "Lege unter Optionen deinen Stundenlohn fest.";
         return;
     }
+    const konto = zeitkonto(p);
     const monate = Array.from({length:12},(_,i)=>{
         const id = jahr+"-"+zweistellig(i+1);
-        return monatslohn(eintraege.filter(e=>e.datum.startsWith(id)),p,id);
+        return monatslohn(konto.filter(e=>e.datum.startsWith(id)),p,id);
     });
     const gesamt = monate.reduce((s,m)=>s+m.cent,0);
     const monat = monate[Number(element("vergleich").value)];

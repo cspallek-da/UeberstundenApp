@@ -21,9 +21,9 @@ function dashboard() {
     const jetzt = new Date();
     const datum = datumLokal(jetzt);
     const profil = ladeEinstellungen();
-    const jahr = eintraege.filter(e => e.datum.startsWith(datum.slice(0,4)));
-    const anzahl = typ => jahr.filter(e => e.typ === typ).length;
-    const heute = jahr.filter(e => e.datum === datum);
+    const jahr = zeitkonto(profil).filter(e => e.datum.startsWith(datum.slice(0,4)));
+    const anzahl = typ => anzahlTageImKonto(jahr,typ);
+    const heute = jahr.filter(e => e.datum === datum && !monatseintrag(e));
     element("heute").textContent = jetzt.toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"});
     const gruss = jetzt.getHours()<11 ? "Guten Morgen" : jetzt.getHours()<18 ? "Guten Tag" : "Guten Abend";
     element("gruss").textContent = gruss + (profil.name ? ", " + profil.name.split(" ")[0] : "") + "!";

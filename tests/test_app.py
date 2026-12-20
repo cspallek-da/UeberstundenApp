@@ -361,6 +361,74 @@ class TimeBalance(unittest.TestCase):
         p.click("#drucken")
         self.assertGreater(p.evaluate("window.shared"),1000)
 
+    def test_paid_month(self):
+        p = self.page
+        p.clock.set_fixed_time("2026-03-01T10:00:00")
+        p.click("#nav-einstellungen")
+        p.select_option("#modell", "monat")
+        for key,value in dict(beginn="2026-02-01",monatsziel="43.25",tageswert="5").items():
+            p.fill("#"+key,value)
+        p.get_by_text("Modell speichern",exact=True).click()
+        p.click("#nav-eintrag")
+        p.select_option("#nachtragArt","monatsist")
+        p.fill("#nachtragMonat","2026-02")
+        p.fill("#nachtragStunden","35")
+        p.fill("#nachtragMinuten","29")
+        p.get_by_text("Nachtrag speichern",exact=True).click()
+        p.click("#freiBox summary")
+        p.fill("#von","2026-02-02")
+        p.fill("#bis","2026-02-05")
+        p.get_by_text("Abwesenheit speichern",exact=True).click()
+        p.reload()
+        self.assertEqual(p.inner_text("#saldo"),"12h 14min")
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).length"),5)
+        self.assertEqual(p.evaluate("monatslohn(zeitkonto(),ladeEinstellungen(),'2026-02').minuten"),3329)
+        p.click("#nav-einstellungen")
+        p.click("#backupLink")
+        p.click('[onclick="pdfAnsichtMitAuswahl()"]')
+        p.wait_for_selector("#download",timeout=15000)
+        with p.expect_download() as save:
+            p.click("#download")
+        if shutil.which("pdftotext"):
+            import subprocess
+            pdf = subprocess.check_output(["pdftotext",save.value.path(),"-"],text=True)
+            for value in ["35h 29min","20h 0min","55h 29min","43h 15min","+12h 14min"]:
+                self.assertIn(value," ".join(pdf.split()))
+
+    def test_paid_rules(self):
+        p = self.page
+        result = p.evaluate("""() => {
+            const p={...ladeEinstellungen(),modell:'monat',monatsziel:'43.25',beginn:'2026-02-01',tageswert:'5'};
+            const b=(daten,opts={},heute='2026-03-01')=>bilanzWerte(zeitkonto({...p,...opts},heute,daten));
+            const frei=typ=>abwesenheit('2026-02-02',typ);
+            const fest={beginn:'2026-05-01',ende:'2026-05-01',tag4:'8'};
+            const urlaub=abwesenheit('2026-05-01','urlaub');
+            const sum=istSumme('2026-02',10);
+            const block=daten=>{try {pruefeBackup({eintraege:daten});return false;} catch {return true;}};
+            return [b([]).saldo,b([frei('ausgleich')]).saldo,b([frei('urlaub'),frei('krank')]).krank,
+                b([frei('urlaub'),frei('krank')]).abwesend,b([urlaub],fest,'2026-06-01').feiertag,
+                b([],{...fest,'fest_2026-05-01':'nein'},'2026-06-01').abwesend,
+                b([],{modell:'woche',wochenziel:'21'}).soll,
+                block([sum,sum]),block([sum,berechneTag({datum:'2026-02-04',kommen:'08:00',gehen:'12:00',pause:0,sollzeit:0})])];
+        }""")
+        self.assertEqual(result,[-2595,-2595,300,300,300,0,5040,True,True])
+
+    def test_paid_boundaries(self):
+        result = self.page.evaluate("""() => {
+            const p={...ladeEinstellungen(),modell:'woche',wochenziel:'21',beginn:'2026-02-01',tageswert:'5'};
+            const konto=zeitkonto(p,'2026-03-01',[istSumme('2026-02',1200)]);
+            const tag=berechneTag({datum:'2026-05-01',kommen:'10:00',gehen:'14:00',pause:0,sollzeit:0});
+            const b=(daten,opts={})=>bilanzWerte(zeitkonto({...p,modell:'monat',monatsziel:'28',
+                beginn:'2026-05-01',ende:'2026-05-01',...opts},'2026-06-02',daten));
+            const frei=abwesenheit('2026-05-01','ausgleich');
+            const alt=zeitkonto({...p,beginn:'',tageswert:''},'2026-06-01',[tag]);
+            return [bilanzWerte(konto).soll,b([tag]).abwesend,b([frei]).abwesend,b([frei]).ausgleich,
+                b([],{beginn:'2026-02-15',ende:'2026-02-28'}).soll,
+                b([],{tag4:'0','fest_2026-05-01':'ja'}).feiertag,
+                alt.length,alt[1].datum,alt[1].ueberstunden];
+        }""")
+        self.assertEqual(result,[5040,0,0,1,840,300,2,"2026-05-03",-21])
+
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:
             self.save(pause=pause)

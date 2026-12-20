@@ -22,7 +22,7 @@ function freiSpeichern() {
         const jahr = d.getUTCFullYear();
         tage[jahr] ??= feiertage(jahr, ladeEinstellungen().land);
         if (element("werktage").checked && (!tagesSoll(datum) || tage[jahr][datum])) continue;
-        if (eintraege.some(e => e.datum === datum && e.typ !== "nachtrag"))
+        if (eintraege.some(e => e.datum === datum && !monatseintrag(e)))
             return alert(formatDatumDeutsch(datum) + " ist bereits belegt. Keine Tage gespeichert.");
         const frei = abwesenheit(datum, element("freiArt").value);
         if (frei.typ === "ausgleich" && ladeEinstellungen().modell==="tag") {
@@ -50,11 +50,10 @@ function statistik() {
     wochenbericht();
 
     const summe = feld => formatZeit(daten.reduce((s,e) => s + (e[feld] || 0), 0));
-    const anzahl = typ => daten.filter(e => e.typ === typ).length;
+    const anzahl = typ => anzahlTageImKonto(daten,typ);
     const urlaub = anzahl("urlaub");
     const budget = Number(ladeEinstellungen().anspruch || NaN);
-    element("bilanz").textContent = "Arbeitszeit " + summe("arbeitsstunden") + " · Saldo " +
-        summe("ueberstunden") + " · Krankheitstage " + anzahl("krank") + " · Urlaubstage " + urlaub +
+    element("bilanz").textContent = (flexibelSoll(ladeEinstellungen()) ? bilanzText(daten,true) : "Arbeitszeit " + summe("arbeitsstunden") + " · Saldo " + summe("ueberstunden")) + " · Krankheitstage " + anzahl("krank") + " · Urlaubstage " + urlaub +
         (Number.isFinite(budget) ? " · Resturlaub " + (budget-urlaub) : "");
     const monate = Array(12).fill(0);
     for (const e of daten) monate[Number(e.datum.slice(5,7))-1] += e.ueberstunden;
@@ -71,7 +70,7 @@ function tick() {
     const heute = datumLokal(new Date());
     if (heute !== letzterTag) {
         letzterTag = heute;
-        dashboard();
+        anzeigen();
     }
     const timer = JSON.parse(localStorage.getItem(timerKey));
     const sek = timer ? Math.max(0,Math.floor(((timer.ende || Date.now())-timer.start-pausenzeit(timer))/1000)) : 0;

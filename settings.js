@@ -6,6 +6,7 @@ function ladeEinstellungen() {
     return {
         ...Object.fromEntries(standardWoche.map((wert,i) => ["tag"+i, einstellungen["tag"+i] ?? wert])),
         ...planWerte(einstellungen),
+        ...feiertagswahl(einstellungen),
         ...lohnDaten(einstellungen),
         land: einstellungen.land || "",
         anspruch: einstellungen.anspruch || "",
@@ -21,6 +22,7 @@ function speichereEinstellungen() {
     const einstellungen = {
         ...Object.fromEntries(tageNamen.map((_,i) => ["tag"+i, String(element("tag"+i).valueAsNumber)])),
         ...formularPlan(),
+        ...feiertagswahl(ladeEinstellungen()),
         land: element("land").value,
         anspruch: element("anspruch").value,
         name: document.getElementById("einstellungName").value.trim(),
@@ -31,10 +33,15 @@ function speichereEinstellungen() {
     };
 
     try {
+        pruefeVertragszeit(einstellungen);
         Object.assign(einstellungen,leseLohnFelder());
     } catch (fehler) {
         return alert(fehler.message);
     }
+    const alt = ladeEinstellungen();
+    if (flexibelSoll(einstellungen) && (einstellungen.beginn || einstellungen.tageswert) &&
+        (!flexibelSoll(alt) || !(alt.beginn || alt.tageswert)) && eintraege.some(e=>e.typ==="nachtrag" && e.ueberstunden>0) &&
+        !confirm("Es gibt positive Monatskorrekturen. Sind darin bereits Abwesenheiten enthalten? Entferne diese zuerst, damit sie nicht doppelt zählen. Automatik trotzdem aktivieren?")) return;
     if (!vertragGueltig(einstellungen)) return alert("Bitte positive Stunden und eine gültige Monatsgrenze eingeben.");
     if (einstellungen.beruf==="mini" && !(+einstellungen.lohn>0)) return alert("Bitte den Stundenlohn für den Minijob eingeben.");
     if (!planGueltig(einstellungen)) return alert("Bitte Pausenschwellen, Stundenlohn und Uhrzeiten prüfen.");

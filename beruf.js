@@ -10,6 +10,7 @@ function vertragGueltig(p) {
 
 function vertragsfelder() {
     const modus = element("modell").value;
+    element("fehlzeitOptionen").hidden = !flexibelSoll({modell:modus});
     element("wochenziel").parentElement.hidden = modus !== "woche";
     element("monatsziel").parentElement.hidden = modus !== "monat";
     element("limitBox").hidden = element("beruf").value !== "mini";
@@ -28,24 +29,6 @@ function vertragssoll(p) {
 const schicht = e => !e.typ || e.typ==="tag";
 const summeZeit = daten => daten.reduce((s,e)=>s+(e.arbeitsstunden||0),0);
 
-// Berechnete Buchungen bleiben getrennt von Originaldaten und Backups.
-// Das Soll wird einmal pro belegter Periode abgezogen, auch bei Teildiensten.
-function zeitkonto(p=ladeEinstellungen()) {
-    if (p.modell==="tag") return eintraege;
-    const perioden = new Set();
-    const konto = eintraege.map(e=>{
-        if (e.typ==="nachtrag") return e;
-        if (p.modell==="frei") return {...e,ueberstunden:e.arbeitsstunden};
-        if (schicht(e) || e.typ==="ausgleich") perioden.add(periode(e.datum,p));
-        return {...e,ueberstunden:e.arbeitsstunden};
-    });
-    for (const id of perioden) {
-        const datum = p.modell==="woche" ? versatz(id,6) : id+"-01";
-        konto.push({typ:"soll",datum,ueberstunden:-vertragssoll(p),bemerkung:arbeitsmodelle[p.modell]});
-    }
-    return konto;
-}
-
 function berufDashboard(p,datum) {
     const flexibel = p.modell!=="tag";
     const ohne = p.modell==="frei";
@@ -53,17 +36,20 @@ function berufDashboard(p,datum) {
     element("zielTitel").textContent = arbeitsmodelle[p.modell];
     element("ziel").textContent = ohne ? "–" : formatZeit(flexibel ? vertragssoll(p) : tagesSoll(datum));
     element("periodeInfo").hidden = !flexibel;
-    if (flexibel) {
+    element("istOption").hidden = !flexibelSoll(p);
+    if (flexibelSoll(p)) {
+        const konto=zeitkonto(p);
+        element("periodeInfo").textContent = p.modell==="woche"
+            ? "Diese Woche · "+wochenBilanz(konto,periode(datum,p))
+            : "Dieser Monat · "+bilanzText(konto.filter(e=>periode(e.datum,p)===periode(datum,p)));
+    } else if (ohne) {
         const aktiv = eintraege.filter(e=>periode(e.datum,p)===periode(datum,p));
-        const ist = summeZeit(aktiv);
-        const rest = vertragssoll(p)-ist;
-        element("periodeInfo").textContent = (p.modell==="woche"?"Diese Woche ":"Dieser Monat ")+formatZeit(ist)+
-            (ohne ? "" : (rest<0?" · Plus ":" · Offen ")+formatZeit(Math.abs(rest)));
+        element("periodeInfo").textContent = "Dieser Monat "+formatZeit(summeZeit(aktiv));
     }
     element("sollzeit").hidden = element("sollLabel").hidden = flexibel;
     element("kontoInfo").hidden = !flexibel;
     element("kontoInfo").textContent = ohne ? "Ohne Soll zeigen Salden Arbeitsstunden inklusive Nachträgen." :
-        "Vorläufiger Saldo inklusive vollem Soll je gebuchter "+(p.modell==="woche"?"Woche. Sollbuchung am Sonntag.":"Monat.");
+        "Das laufende Soll zählt ab der ersten Buchung von Arbeit, Abwesenheitsstunden oder Freizeitausgleich.";
     miniKarte(p,datum);
 }
 
