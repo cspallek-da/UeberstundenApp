@@ -60,7 +60,7 @@ function anzeigen() {
 
         if (istFrei(eintrag)) {
             div.innerHTML = `<strong>${formatDatumDeutsch(eintrag.datum)} · ${abwesenheiten[eintrag.typ]}${konto[index].bezahlt?" · bezahlt "+formatZeit(konto[index].bezahlt):""}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</strong>
-                <button onclick="loeschen(${index})">Löschen</button>`;
+                ${urlaubButton(eintrag,index)}<button onclick="loeschen(${index})">Löschen</button>`;
         } else if (monatseintrag(eintrag)) {
             div.innerHTML = `
                 <strong>${formatMonatDeutsch(eintrag.datum.substring(0, 7))} - ${eintrag.typ==="monatsist"?"Geleistete Arbeitszeit":"Monats-Nachtrag"}</strong><br>
@@ -155,7 +155,7 @@ function zeigeDetailsTag(datum, gruppe) {
 function detailHtml({ eintrag, index }) {
     const konto = zeitkonto();
     if (istFrei(eintrag)) return `<p>${abwesenheiten[eintrag.typ]}${konto[index].bezahlt?" · bezahlt "+formatZeit(konto[index].bezahlt):""}${eintrag.typ==="ausgleich" && ladeEinstellungen().modell==="tag" ? " · "+formatZeit(eintrag.ueberstunden) : ""}</p>
-        <button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
+        ${urlaubButton(eintrag,index)}<button onclick="loeschen(${index});renderKalender()">Löschen</button>`;
     let html = `<div style="margin: 15px 0;">`;
 
     if (monatseintrag(eintrag)) {
