@@ -522,6 +522,18 @@ class TimeBalance(unittest.TestCase):
         self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).filter(e=>e.typ==='urlaub').map(e=>e.datum).sort()"),
             ["2026-07-07","2026-07-08","2026-07-13","2026-07-14","2026-10-13","2026-10-14"])
 
+    def test_help_account(self):
+        p=self.page
+        p.click("#nav-einstellungen")
+        p.click('[onclick="hilfeAnzeigen()"]')
+        help_text=p.inner_text("#hilfeBox")
+        for topic in ["TimeBalance 2.6", "Urlaub bearbeiten", "Arbeitsausfall bestätigen",
+                      "Optionale Lohnberechnung", "Der Import ersetzt", "+12 Stunden 14 Minuten"]:
+            self.assertIn(topic,help_text)
+        self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
+        p.click('[onclick="hilfeAusblenden()"]')
+        self.assertFalse(p.is_visible("#hilfeBox"))
+
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:
             self.save(pause=pause)

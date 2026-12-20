@@ -313,20 +313,38 @@
     <button onclick="hilfeAnzeigen()">❓ Hilfe / Anleitung</button>
 
     <div id="hilfeBox" style="display:none;">
-        <h2>TimeBalance – Hilfe / Anleitung</h2>
+        <h2>TimeBalance 2.6 – Hilfe / Anleitung</h2>
 
         <h3>Stempeluhr und Kalender</h3>
         <p>Die Stempeluhr zeigt die Nettozeit. Bei aktiver Pausenautomatik gilt mindestens die eingestellte Pause. Beim Ausstempeln werden erfasste Pausen auf ganze Minuten gerundet. Nach dem Ausstempeln die Zeiten prüfen und speichern. Die Berechnung verwendet Ortszeiten auf die Minute genau.</p>
-        <p>U steht für Urlaub, K für Krankheit und F für Freizeitausgleich. Unter „Optionen“ legst du im Arbeitszeitmodell die Sollstunden je Wochentag fest. Beim Tagessoll zieht Freizeitausgleich diese Stunden für den ganzen Tag ab. Tage mit null Sollstunden werden übersprungen. Feiertage sind gelb markiert. Wähle dein Bundesland vor der ersten Buchung. Lösche einzelne Abwesenheitstage über den Kalender. Die Jahresstatistik zählt auch geplanten Urlaub.</p>
+        <p>U steht für Urlaub, K für Krankheit und F für Freizeitausgleich. Wähle dein Bundesland unter „Optionen“. Feiertage sind gelb markiert.</p>
+
+        <h3>Flexibles Zeitkonto einrichten</h3>
+        <p>Wähle unter „Optionen“ die flexible Woche oder den flexiblen Monat. Gib dein Soll in Dezimalstunden ein. 43,25 Stunden entsprechen 43 Stunden und 15 Minuten. Hinterlege den Beschäftigungsbeginn und bei Bedarf das Ende. Tippe auf „Modell speichern“.</p>
+        <p>Ab Beschäftigungsbeginn zählt auch das Soll vollständig abgelaufener Wochen oder Monate ohne Buchungen. Trage fehlende Arbeitszeiten nach, wenn dadurch Minusstunden entstehen. Teilzeiträume werden nach Kalendertagen berechnet. In der laufenden Periode zählt das Soll ab der ersten Arbeitsbuchung, bezahlten Abwesenheit oder dem ersten Freizeitausgleich.</p>
+        <p>Die Einstellungen gelten rückwirkend für das gesamte Zeitkonto. Prüfe vor dem Aktivieren, ob du Abwesenheiten schon als Korrektur gutgeschrieben hast.</p>
+
+        <h3>Urlaub und Krankheit eintragen</h3>
+        <p>Lege unter „Optionen“ die Bewertungsstunden je Urlaubstag fest. Der Wert gilt auch für Krankheit und bestätigte Feiertage. Ohne festen Tageswert gelten ab Beschäftigungsbeginn die Stunden des jeweiligen Wochentags. Der Urlaubsanspruch allein ergibt keine Stundengutschrift.</p>
+        <p>Öffne „Eintrag“ → „Urlaub, Krankheit &amp; Freizeitausgleich“. Wähle die Art und den Zeitraum einschließlich des letzten Tages. Die Option „Nur geplante Arbeitstage ohne Feiertage“ berücksichtigt Wochentage mit hinterlegten Sollstunden.</p>
+        <p><b>Bei wechselnden Diensten</b> kannst du im flexiblen Modell mit festem Tageswert die „Anzurechnenden Urlaubstage“ selbst eingeben. Für den 6. bis 14. Juli mit vier ausgefallenen Diensten trägst du 4 ein. Prüfe die vorausgewählten Daten und markiere genau deine vier Arbeitstage, auch am Wochenende. Bei fünf Stunden pro Tag zeigt die Vorschau 20 Stunden. Tippe auf „Abwesenheit speichern“.</p>
+        <p>Geplanter Urlaub reduziert den Resturlaub sofort. Die Stundengutschrift erfolgt jeweils am Urlaubstag. Bei 35 Stunden 29 Minuten Arbeit und 20 Stunden Urlaub sind 55 Stunden 29 Minuten anrechenbar. Abzüglich 43 Stunden 15 Minuten Soll bleiben <b>+12 Stunden 14 Minuten</b>.</p>
+
+        <h3>Urlaub bearbeiten</h3>
+        <p>Tippe in der Eintragsliste oder im Kalender bei einem Urlaubstag auf „Bearbeiten“. Alle Urlaubstage dieses Monats sind grün markiert. Tippe zwei weitere Tage an, um von zwei auf vier zu erhöhen. Erneutes Antippen entfernt eine Markierung. Prüfe die Summe und tippe auf „Änderungen speichern“. Andere Monate bleiben unverändert. Zum Entfernen des letzten Tages nutze „Löschen“.</p>
+
+        <h3>Feiertage und Freizeitausgleich</h3>
+        <p>Bei flexiblen Modellen wählst du im Kalender unter dem betreffenden Monat „Arbeitsausfall bestätigen“, wenn wegen des Feiertags ein Dienst ausgefallen ist. „Keine Gutschrift“ nimmt die Bestätigung zurück. Pro Tag zählt höchstens eine Abwesenheitsgutschrift.</p>
+        <p>Freizeitausgleich erhält keine Stundengutschrift. Im flexiblen Modell bleibt das Periodensoll bestehen. Beim Tagessoll werden die geplanten Stunden einmal vom Guthaben abgezogen.</p>
         <p>Berichte und Backups enthalten auch Krankheitstage. Prüfe vor dem Teilen, wer diese Daten sehen darf.</p>
         <h3>1. Tages-Eintrag</h3>
         <p>Unter „Eintrag“ erfasst du deine tägliche Arbeitszeit.</p>
-        <p>Trage Datum, Kommen, Gehen, Pause und Sollzeit ein. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
+        <p>Trage Datum, Kommen, Gehen und Pause ein. Beim Tagessoll gibst du zusätzlich die Sollzeit an. TimeBalance berechnet daraus automatisch die Arbeitszeit und die Überstunden.</p>
         <p>Bei einem Ende nach Mitternacht bestätige den Folgetag. Die Schicht zählt zum Startdatum. Bei mehreren Schichten die tägliche Sollzeit nur einmal ansetzen oder aufteilen.</p>
         <p><b>Beispiel:</b> Kommen 08:00, Gehen 16:30, Pause 30 Minuten, Sollzeit 7,5 Stunden ergibt 0h 30min Überstunden.</p>
 
         <h3>2. Monats-Nachtrag</h3>
-        <p>Für ein flexibles Modell kannst du die tatsächlich geleistete Arbeitszeit eines Monats eintragen. Verwende die Überstundenkorrektur nur für direkte Änderungen am Saldo.</p>
+        <p>Wähle im flexiblen Modell unter „Eintrag“ → „Monats-Nachtrag“ die Art „Geleistete Arbeitszeit (Monatssumme)“. Erfasse Stunden und Minuten nach Pausen, ohne bezahlte Abwesenheiten. Pro Monat sind entweder einzelne Schichten oder eine Monatssumme möglich. Monatssummen lassen sich nicht auf einzelne Wochen aufteilen. Verwende die Überstundenkorrektur nur für direkte Änderungen am Saldo.</p>
         <p><b>Plus-Beispiel:</b> Stunden 8 und Minuten 15 ergibt 8h 15min.</p>
         <p><b>Minus-Beispiel:</b> Stunden -2 und Minuten 30 ergibt -2h 30min.</p>
         <p>Monats-Nachträge werden immer auf den ersten Tag des Monats gespeichert.</p>
@@ -347,13 +365,16 @@
         <p>Der Name und der Vorgesetzte werden zusätzlich unter den Unterschriftsfeldern im Bericht angezeigt.</p>
         <p>Die Einstellungen werden lokal im Browser gespeichert und beim Backup mit exportiert.</p>
 
+        <h3>Optionale Lohnberechnung</h3>
+        <p>Die Lohnberechnung ist standardmäßig aus. Aktiviere sie unter „Optionen“, gib deinen Stundenlohn ein und speichere das Modell. Bei flexibler Woche oder flexiblem Monat basiert die Schätzung auf dem gebuchten Soll. Überstunden bleiben auf dem Zeitkonto. Beim Minijob siehst du zusätzlich den Vergleich mit der Monatsgrenze. Die Schätzung ist keine Lohnabrechnung.</p>
+
         <h3>6. PDF / Bericht</h3>
         <p>Unter „Optionen“ → „Backup &amp; PDF“ kannst du einen PDF-Bericht anzeigen und anschließend über „PDF speichern“ herunterladen. Auf dem iPhone wähle „PDF teilen“ und im Teilen-Menü „Drucken“.</p>
         <p>Du kannst auswählen zwischen:</p>
         <p>• Alle Einträge</p>
         <p>• Ganzes Jahr</p>
         <p>• Bestimmter Monat</p>
-        <p>Der Bericht enthält Mitarbeiterdaten, Zeitraum, Saldo, Monatsübersicht, Einträge und Unterschriftsfelder mit Namen.</p>
+        <p>Bei flexiblen Modellen siehst du geleistete Arbeit, bezahlte Abwesenheiten, anrechenbare Stunden, Soll und Saldo getrennt. Der Bericht enthält Mitarbeiterdaten, Zeitraum, Saldo, Monatsübersicht, Einträge und Unterschriftsfelder mit Namen.</p>
         <p>Der vorgeschlagene PDF-Dateiname richtet sich nach der Auswahl, zum Beispiel TimeBalance-2026 oder TimeBalance-2026-06.</p>
 
         <h3>7. Backup exportieren</h3>
@@ -362,6 +383,7 @@
         <p>Regelmäßige Backups sind wichtig, weil die App die Daten lokal im Browser bzw. in der PWA speichert.</p>
 
         <h3>8. Backup importieren</h3>
+        <p><b>Testseite und Haupt-App speichern getrennt.</b> Sichere zuerst die Haupt-App über „Optionen“ → „Backup &amp; PDF“ → „Daten exportieren“. Exportiere danach die Testdaten unter einem eigenen Dateinamen. Wähle in der Haupt-App „Backup importieren“ nur, wenn du den Teststand übernehmen möchtest. Der Import ersetzt alle bisherigen Einträge. Die beiden Datenbestände werden nicht zusammengeführt.</p>
         <p>Beim Import zeigt TimeBalance vorher an, wie viele Einträge enthalten sind und ob Einstellungen im Backup vorhanden sind.</p>
         <p>Vor dem Import wird automatisch ein Sicherheitsbackup der aktuellen Daten erstellt.</p>
         <p>Wenn das Backup Einstellungen enthält, werden Name, Firma, Abteilung, Personalnummer und Vorgesetzter übernommen. Wenn keine Einstellungen enthalten sind, bleiben die aktuellen Einstellungen erhalten.</p>
@@ -374,7 +396,7 @@
         <p>TimeBalance kann als PWA auf dem iPhone genutzt werden.</p>
         <p>Nach Updates kann es nötig sein, die App einmal komplett zu schließen und neu zu öffnen, damit der neue Cache geladen wird.</p>
 
-        <p><b>Version:</b> 2.1</p>
+
 
         <button onclick="hilfeAusblenden()">Schließen</button>
     </div>
