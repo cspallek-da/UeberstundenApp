@@ -494,6 +494,34 @@ class TimeBalance(unittest.TestCase):
         self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).slice(1).map(e=>e.datum)"),
                          ["2026-07-06","2026-07-12"])
 
+    def test_edit_vacation(self):
+        p=self.page
+        p.clock.set_fixed_time("2026-12-20T09:00:00")
+        p.evaluate("""() => {
+            localStorage.setItem("timebalance_einstellungen",JSON.stringify({
+                modell:"monat",monatsziel:"43.25",beginn:"2026-07-01",anspruch:"8",tageswert:"5"}));
+            speichernInBrowser([istSumme("2026-07",2129),...["07-07","07-08","10-13","10-14"].map(
+                d=>abwesenheit("2026-"+d,"urlaub")),abwesenheit("2026-07-10","krank")]);
+        }""")
+        p.reload()
+        p.click("#nav-eintrag")
+        edit=p.locator("#liste").get_by_text("Bearbeiten",exact=True).first
+        edit.click()
+        self.assertIn("2 Urlaubstage",p.inner_text("#urlaubStand"))
+        self.assertTrue(p.is_disabled('#urlaubRaster [aria-label="10.07.2026"]'))
+        p.click('#urlaubRaster [aria-label="13.07.2026"]')
+        p.click("#urlaubEditor .leise")
+        edit.click()
+        self.assertIn("2 Urlaubstage",p.inner_text("#urlaubStand"))
+        for day in ("13","14"):
+            p.click(f'#urlaubRaster [aria-label="{day}.07.2026"]')
+        self.assertIn("20h 0min",p.inner_text("#urlaubStand"))
+        p.click("#urlaubSpeichern")
+        p.reload()
+        self.assertEqual(p.inner_text("#rest"),"2")
+        self.assertEqual(p.evaluate("pruefeBackup(erstelleBackupDaten()).filter(e=>e.typ==='urlaub').map(e=>e.datum).sort()"),
+            ["2026-07-07","2026-07-08","2026-07-13","2026-07-14","2026-10-13","2026-10-14"])
+
     def test_times(self):
         for pause in ["-30", "541", "0.5", ""]:
             self.save(pause=pause)

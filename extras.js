@@ -210,3 +210,74 @@ document.addEventListener("DOMContentLoaded", () => {
     tick();
     setInterval(tick,1000);
 });
+
+// Alte Urlaube enthalten nur Einzeldaten. Die Monatsauswahl benötigt keine Gruppen-ID.
+function urlaubButton(e,index) {
+    return e.typ==="urlaub" ? `<button class="leise" onclick="urlaubBearbeiten(${index})">Bearbeiten</button>` : "";
+}
+
+function urlaubBearbeiten(index) {
+    const monat=eintraege[index].datum.slice(0,7);
+    const dialog=element("urlaubEditor");
+    const raster=element("urlaubRaster");
+    const p=ladeEinstellungen();
+    const feste=feiertage(Number(monat.slice(0,4)),p.land);
+    const imMonat=e=>e.datum.startsWith(monat) && !monatseintrag(e);
+    const bisher=eintraege.filter(e=>imMonat(e) && e.typ==="urlaub");
+    const auswahl=new Set(bisher.map(e=>e.datum));
+    const belegt=new Set(eintraege.filter(e=>imMonat(e) && e.typ!=="urlaub").map(e=>e.datum));
+    const stand=eintraege;
+    element("urlaubTitel").textContent="Urlaub bearbeiten · "+formatMonatDeutsch(monat);
+    raster.replaceChildren();
+    for (const tag of tageNamen) {
+        const name=document.createElement("small");
+        name.textContent=tag;
+        raster.append(name);
+    }
+    function vorschau() {
+        let minuten=0;
+        for (const d of auswahl) {
+            if (flexibelSoll(p) && (p.beginn || p.tageswert) && beschaeftigt(d,p) &&
+                !belegt.has(d) && !(feste[d] && festAnspruch(d,p)))
+                minuten+=inMinuten(+(p.tageswert || tagesSoll(d)));
+        }
+        element("urlaubStand").textContent=auswahl.size+(auswahl.size===1?" Urlaubstag":" Urlaubstage")+
+            (flexibelSoll(p)?" · Gutschrift "+formatZeit(minuten/60):"");
+        element("urlaubSpeichern").disabled=!auswahl.size ||
+            (auswahl.size===bisher.length && bisher.every(e=>auswahl.has(e.datum)));
+    }
+    const ende=Number(monatsende(monat).slice(-2));
+    for (let tag=1;tag<=ende;tag++) {
+        const d=monat+"-"+zweistellig(tag);
+        const b=document.createElement("button");
+        b.textContent=tag;
+        b.setAttribute("aria-label",formatDatumDeutsch(d));
+        b.setAttribute("aria-pressed",String(auswahl.has(d)));
+        if (tag===1) b.style.gridColumn=1+(new Date(d).getUTCDay()+6)%7;
+        b.disabled=!auswahl.has(d) && (belegt.has(d) || (flexibelSoll(p) &&
+            (!beschaeftigt(d,p) || (feste[d] && festAnspruch(d,p)))));
+        b.onclick=()=>{
+            if (auswahl.has(d)) auswahl.delete(d);
+            else auswahl.add(d);
+            b.setAttribute("aria-pressed",String(auswahl.has(d)));
+            vorschau();
+        };
+        raster.append(b);
+    }
+    element("urlaubSpeichern").onclick=()=>{
+        if (stand!==eintraege) return alert("Bitte die Monatsauswahl erneut öffnen.");
+        const neu=eintraege.filter(e=>!bisher.includes(e) || auswahl.has(e.datum));
+        for (const d of [...auswahl].sort()) {
+            if (!bisher.some(e=>e.datum===d)) neu.push(abwesenheit(d,"urlaub"));
+        }
+        const bearbeitet=stand[bearbeitungsIndex];
+        if (!speichernInBrowser(neu)) return;
+        if (bearbeitet) bearbeitungsIndex=neu.indexOf(bearbeitet);
+        dialog.close();
+        anzeigen();
+        renderKalender();
+    };
+    vorschau();
+    closeDetails();
+    dialog.showModal();
+}

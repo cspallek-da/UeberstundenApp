@@ -143,3 +143,10 @@ body.berichtOffen > :not(#bericht) { display:none!important }
     #bericht .berichtAktionen { display:none }
     #bericht small { color:black }
 }
+
+#urlaubEditor { width:min(94%,440px); background:var(--surface); color:var(--ink); border:1px solid var(--line); border-radius:18px; padding:16px }
+#urlaubEditor::backdrop { background:#001b2488 }
+#urlaubRaster { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; text-align:center; margin:12px 0 }
+#urlaubRaster button { margin:0; padding:0; min-height:40px; background:var(--paper); color:var(--ink) }
+#urlaubRaster button[aria-pressed=true] { background:#106b56; color:white }
+#urlaubEditor button:disabled { opacity:.4 }

@@ -420,6 +420,14 @@
         </div>
     </div>
 
+    <dialog id="urlaubEditor" aria-labelledby="urlaubTitel">
+        <h2 id="urlaubTitel"></h2>
+        <small>Alle Urlaubstage dieses Monats sind grün markiert. Tippe auf einen Tag, um ihn hinzuzufügen oder abzuwählen.</small>
+        <div id="urlaubRaster"></div>
+        <p id="urlaubStand" aria-live="polite"></p>
+        <button id="urlaubSpeichern">Änderungen speichern</button>
+        <button class="leise" onclick="element('urlaubEditor').close()">Abbrechen</button>
+    </dialog>
     <script src="zeit.js"></script>
     <script src="feiertage.js"></script>
     <script src="lohn.js"></script>
