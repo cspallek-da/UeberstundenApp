@@ -6,6 +6,7 @@ function ladeEinstellungen() {
     return {
         ...Object.fromEntries(standardWoche.map((wert,i) => ["tag"+i, einstellungen["tag"+i] ?? wert])),
         ...planWerte(einstellungen),
+        lohnAktiv: einstellungen.lohnAktiv==="1"?"1":"0",
         ...feiertagswahl(einstellungen),
         ...lohnDaten(einstellungen),
         land: einstellungen.land || "",
@@ -22,6 +23,7 @@ function speichereEinstellungen() {
     const einstellungen = {
         ...Object.fromEntries(tageNamen.map((_,i) => ["tag"+i, String(element("tag"+i).valueAsNumber)])),
         ...formularPlan(),
+        lohnAktiv: element("lohnAktiv").checked?"1":"0",
         ...feiertagswahl(ladeEinstellungen()),
         land: element("land").value,
         anspruch: element("anspruch").value,
@@ -34,7 +36,11 @@ function speichereEinstellungen() {
 
     try {
         pruefeVertragszeit(einstellungen);
-        Object.assign(einstellungen,leseLohnFelder());
+        if (einstellungen.lohnAktiv==="1") Object.assign(einstellungen,leseLohnFelder());
+        else {
+            const bisher=ladeEinstellungen();
+            Object.assign(einstellungen,lohnDaten(bisher),{lohn:bisher.lohn});
+        }
     } catch (fehler) {
         return alert(fehler.message);
     }
@@ -43,7 +49,7 @@ function speichereEinstellungen() {
         (!flexibelSoll(alt) || !(alt.beginn || alt.tageswert)) && eintraege.some(e=>e.typ==="nachtrag" && e.ueberstunden>0) &&
         !confirm("Es gibt positive Monatskorrekturen. Sind darin bereits Abwesenheiten enthalten? Entferne diese zuerst, damit sie nicht doppelt zählen. Automatik trotzdem aktivieren?")) return;
     if (!vertragGueltig(einstellungen)) return alert("Bitte positive Stunden und eine gültige Monatsgrenze eingeben.");
-    if (einstellungen.beruf==="mini" && !(+einstellungen.lohn>0)) return alert("Bitte den Stundenlohn für den Minijob eingeben.");
+    if (einstellungen.lohnAktiv==="1" && !(+einstellungen.lohn>0)) return alert("Bitte den Stundenlohn eingeben.");
     if (!planGueltig(einstellungen)) return alert("Bitte Pausenschwellen, Stundenlohn und Uhrzeiten prüfen.");
     if (tageNamen.some((_,i)=>!element("tag"+i).checkValidity()))
         return alert("Bitte für jeden Wochentag 0 bis 24 Sollstunden eingeben.");
@@ -63,6 +69,8 @@ function speichereEinstellungen() {
 function fuelleEinstellungenFormular() {
     const einstellungen = ladeEinstellungen();
 
+    element("lohnAktiv").checked=einstellungen.lohnAktiv==="1";
+    element("lohnOptionen").hidden=!element("lohnAktiv").checked;
     lohnFelder(einstellungen);
     tageNamen.forEach((_,i)=>element("tag"+i).value = einstellungen["tag"+i]);
     for (const k of Object.keys(planStandard)) element(k).value = einstellungen[k];

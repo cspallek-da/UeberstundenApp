@@ -96,7 +96,7 @@ function anzeigen() {
 
         div.innerHTML = `
             <strong>${formatMonatDeutsch(monat)}</strong><br>
-            <span class="${klasse}">${flexibelSoll(ladeEinstellungen()) ? bilanzText(gruppen[monat],true) : formatZeit(wert)}</span>
+            ${flexibelSoll(ladeEinstellungen()) ? monatsZeilen(gruppen[monat],klasse) : `<span class="${klasse}">${formatZeit(wert)}</span>`}
         `;
 
         monatsuebersicht.appendChild(div);
@@ -229,3 +229,17 @@ function zeigeQuickAddForm(datum) {
 }
 
 document.addEventListener("DOMContentLoaded", anzeigen);
+
+function monatsZeilen(daten,klasse) {
+    const b=bilanzWerte(daten);
+    const zeilen=[["Sollstunden",b.soll],["Gearbeitet",b.arbeit],["Bezahlt abwesend",b.abwesend]];
+    for (const [titel,min] of [["davon Urlaub",b.urlaub],["davon Krankheit",b.krank],["davon Feiertage",b.feiertag]]) {
+        if (min) zeilen.push([titel,min]);
+    }
+    const text=zeilen.map(([titel,min])=>titel+" · "+formatZeit(min/60));
+    if (b.ausgleich) text.push("Freizeitausgleich · "+b.ausgleich+" Tage");
+    text.push("Anrechenbar · "+formatZeit(b.vergütet/60));
+    if (b.korrektur) text.push("Korrektur · "+formatZeit(b.korrektur/60));
+    text.push(`<strong class="${klasse}">Monatssaldo · ${b.saldo>0?"+":""}${formatZeit(b.saldo/60)}</strong>`);
+    return text.join("<br>");
+}

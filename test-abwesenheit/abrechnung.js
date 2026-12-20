@@ -26,8 +26,7 @@ function feiertagswahl(p) {
 }
 
 function festAnspruch(d,p) {
-    const regel = p["fest_"+d];
-    return regel ? regel==="ja" : +p["tag"+(new Date(d).getUTCDay()+6)%7]>0;
+    return p["fest_"+d]==="ja";
 }
 
 function festAendern(d,wert) {
@@ -52,10 +51,9 @@ function feiertagsFelder(feste,prefix,p) {
         const label = document.createElement("label");
         label.textContent = formatDatumDeutsch(d)+" · "+feste[d];
         const auswahl = document.createElement("select");
-        auswahl.add(new Option("Nach Wochentag",""));
-        auswahl.add(new Option("Arbeitsausfall bezahlen","ja"));
-        auswahl.add(new Option("Keine Feiertagsgutschrift","nein"));
-        auswahl.value = p["fest_"+d] || "";
+        auswahl.add(new Option("Keine Gutschrift",""));
+        auswahl.add(new Option("Arbeitsausfall bestätigen","ja"));
+        auswahl.value = festAnspruch(d,p) ? "ja" : "";
         auswahl.onchange = ()=>festAendern(d,auswahl.value);
         label.append(auswahl);
         box.append(label);
@@ -124,17 +122,17 @@ function zeitkonto(p=ladeEinstellungen(), heute=datumLokal(new Date()), daten=ei
         e.grund=typ;
         perioden.add(periode(d,p));
     };
-    if (automatisch && start && start<=ende) {
-        for (let jahr=+start.slice(0,4);jahr<=+ende.slice(0,4);jahr++) {
-            for (const [d,name] of Object.entries(feiertage(jahr,p.land))) {
-                if (!aktiv(d) || (!p.beginn && !monate.has(d.slice(0,7))) || !festAnspruch(d,p)) continue;
-                const alt=belegt.get(d);
-                if (alt && (schicht(alt) || alt.typ==="ausgleich")) continue;
-                const e={...abwesenheit(d,"feiertag"),bemerkung:name};
-                gut(d,"feiertag",e);
-                if (e.bezahlt) { konto.push(e); belegt.set(d,e); }
-            }
-        }
+    for (const key of Object.keys(feiertagswahl(p))) {
+        const d=key.slice(5);
+        if (!festAnspruch(d,p) || d>ende || !beschaeftigt(d,p)) continue;
+        const name=feiertage(Number(d.slice(0,4)),p.land)[d];
+        const alt=belegt.get(d);
+        if (!name || (alt && (schicht(alt) || alt.typ==="ausgleich"))) continue;
+        const e={...abwesenheit(d,"feiertag"),bemerkung:name};
+        gut(d,"feiertag",e);
+        if (e.bezahlt) { konto.push(e); belegt.set(d,e); }
+    }
+    if (automatisch) {
         for (const [d,e] of belegt) {
             if (e.typ==="urlaub" || e.typ==="krank") gut(d,e.typ,e);
         }
@@ -171,7 +169,7 @@ function zeitkonto(p=ladeEinstellungen(), heute=datumLokal(new Date()), daten=ei
         const bis = endePeriode(id);
         if (altbestand) {
             // Ältere Konten behalten die ursprüngliche Zuordnung zum Sonntag.
-            konto.push({typ:"soll",datum:wochen?bis:anfang,sollzeit:ziel/60,ueberstunden:-ziel/60,bemerkung:arbeitsmodelle[p.modell]});
+            konto.push({typ:"soll",von:anfang,datum:wochen?bis:anfang,sollzeit:ziel/60,ueberstunden:-ziel/60,bemerkung:arbeitsmodelle[p.modell]});
             continue;
         }
         const laenge = wochen?7:+bis.slice(-2);
@@ -188,7 +186,7 @@ function zeitkonto(p=ladeEinstellungen(), heute=datumLokal(new Date()), daten=ei
             const minuten=anteil(weiter)-anteil(von);
             // Eine Monatssumme allein löst kein Soll im Nachbarmonat aus.
             if (vollePerioden.has(id) || summen.has(m) || (teilwoche && id===laufend)) {
-                konto.push({typ:"soll",datum:bisTeil,sollzeit:minuten/60,ueberstunden:-minuten/60,bemerkung:arbeitsmodelle[p.modell]});
+                konto.push({typ:"soll",von,datum:bisTeil,sollzeit:minuten/60,ueberstunden:-minuten/60,bemerkung:arbeitsmodelle[p.modell]});
             }
             von=weiter;
         }
@@ -217,7 +215,7 @@ function bilanzText(konto,details=false) {
     const teile=["Geleistet "+zeit(b.arbeit),"Bezahlt abwesend "+zeit(b.abwesend)];
     if (details) teile.push("Urlaub "+zeit(b.urlaub),"Krankheit "+zeit(b.krank),"Feiertage "+zeit(b.feiertag),
         "Freizeitausgleich "+b.ausgleich+" Tage");
-    teile.push("Vergütet "+zeit(b.vergütet),"Soll "+zeit(b.soll));
+    teile.push("Anrechenbar "+zeit(b.vergütet),"Soll "+zeit(b.soll));
     if (b.korrektur) teile.push("Korrektur "+zeit(b.korrektur));
     teile.push("Saldo "+(b.saldo>0?"+":"")+zeit(b.saldo));
     return teile.join(" · ");

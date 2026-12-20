@@ -101,7 +101,7 @@ function wochenbericht() {
         const b = bilanzWerte(woche);
         element("wochenInfo").textContent = "Ohne Monatssummen und Korrekturen. Diese zählen nur in der Monats- und Gesamtbilanz.";
         element("wochenSumme").textContent = profil.modell==="woche" ? wochenBilanz(konto,mo) :
-            "Geleistet "+formatZeit(b.arbeit/60)+" · Bezahlt abwesend "+formatZeit(b.abwesend/60)+" · Vergütet "+formatZeit(b.vergütet/60);
+            "Geleistet "+formatZeit(b.arbeit/60)+" · Bezahlt abwesend "+formatZeit(b.abwesend/60)+" · Anrechenbar "+formatZeit(b.vergütet/60);
         return;
     }
     const tagesplan = profil.modell==="tag";
