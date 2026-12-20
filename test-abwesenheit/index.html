@@ -101,6 +101,13 @@
                 <select id="freiArt" aria-label="Abwesenheit"><option value="urlaub">Urlaub</option><option value="krank">Krankheit</option><option value="ausgleich">Freizeitausgleich</option></select>
                 <label for="von">Von</label><input id="von" type="date">
                 <label for="bis">Bis einschließlich (optional)</label><input id="bis" type="date">
+                <div id="urlaubOption" hidden>
+                    <label>Anzurechnende Urlaubstage
+                        <input id="urlaubAnzahl" type="number" min="1" max="366" step="1" inputmode="numeric" placeholder="Leer lassen für automatische Auswahl">
+                    </label>
+                    <output id="urlaubVorschau"></output>
+                    <div id="urlaubAuswahl"></div>
+                </div>
                 <label><input type="checkbox" id="werktage" checked> Nur geplante Arbeitstage ohne Feiertage</label>
                 <p>Beim Tagessoll zieht Freizeitausgleich die Sollstunden ab. Bei flexiblen Zeiten zählt das Periodensoll. Bundesland in den Einstellungen wählen.</p>
                 <button onclick="freiSpeichern()">Abwesenheit speichern</button>

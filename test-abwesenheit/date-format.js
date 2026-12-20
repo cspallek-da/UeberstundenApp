@@ -27,6 +27,7 @@ function formatMonatDeutsch(monat) {
 }
 
 function anzeigen() {
+    urlaubVorschau();
     const liste = document.getElementById("liste");
     const saldoAnzeige = document.getElementById("saldo");
     const monatsuebersicht = document.getElementById("monatsuebersicht");
