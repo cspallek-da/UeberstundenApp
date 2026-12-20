@@ -139,6 +139,7 @@ async function pdfAnsichtMitAuswahl() {
             <button id="zurueck" class="leise">← Zurück zur App</button>
             <button id="drucken">Drucken</button>
             <button id="teilen" hidden>PDF teilen</button>
+            <a id="pdfOeffnen" target="_blank" rel="noopener" hidden>PDF öffnen</a>
             <a id="download" hidden>PDF speichern</a>
             <p id="druckInfo" role="status">PDF wird auf diesem Gerät erstellt …</p>
         </div>
@@ -186,6 +187,8 @@ async function pdfAnsichtMitAuswahl() {
             if (!seite.isConnected) return;
             url = URL.createObjectURL(blob);
             download.href = url;
+            element("pdfOeffnen").href = url;
+            element("pdfOeffnen").hidden = false;
             download.download = d.datei;
             download.hidden = false;
             druck.disabled = false;

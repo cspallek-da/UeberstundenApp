@@ -343,6 +343,7 @@ class TimeBalance(unittest.TestCase):
         self.assertTrue(p.evaluate("document.documentElement.scrollWidth <= innerWidth"))
         p.click("#drucken")
         self.assertTrue(p.evaluate("window.printed"))
+        self.assertEqual(p.get_attribute("#pdfOeffnen","href"), p.get_attribute("#download","href"))
         with p.expect_download() as save:
             p.click("#download")
         self.assertTrue(save.value.path().read_bytes().startswith(b"%PDF-"))
@@ -391,6 +392,7 @@ class TimeBalance(unittest.TestCase):
         p.click("#backupLink")
         p.click('[onclick="pdfAnsichtMitAuswahl()"]')
         p.wait_for_selector("#download",timeout=15000)
+        self.assertEqual(p.get_attribute("#pdfOeffnen","href"), p.get_attribute("#download","href"))
         with p.expect_download() as save:
             p.click("#download")
         if shutil.which("pdftotext"):
